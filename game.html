@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宝石挖挖消</title>
+    <style>
+        body { margin: 0; background: #2d1f1a; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: Arial, sans-serif; }
+        #game-container { position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        canvas { display: block; background: #4a3520; cursor: none; }
+        #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+        #target-panel { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.7); padding: 10px; border-radius: 8px; color: white; font-size: 14px; }
+        .target-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+        .gem-icon { width: 20px; height: 20px; border-radius: 50%; }
+        .gem-icon.red { background: linear-gradient(135deg, #FF6B6B, #EE5A5A); }
+        .gem-icon.green { background: linear-gradient(135deg, #4ECDC4, #44A08D); }
+        .gem-icon.blue { background: linear-gradient(135deg, #4FC3F7, #29B6F6); }
+        #steps-panel { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); padding: 10px; border-radius: 8px; color: white; text-align: center; }
+        #steps-num { font-size: 28px; font-weight: bold; color: #FFD700; }
+        #btn-restart { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); padding: 10px 30px; background: linear-gradient(135deg, #FFD700, #FFB700); border: none; border-radius: 20px; font-size: 16px; font-weight: bold; cursor: pointer; pointer-events: auto; }
+        #game-over { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; visibility: hidden; pointer-events: auto; transition: 0.3s; }
+        #game-over.show { opacity: 1; visibility: visible; }
+        #result-text { font-size: 40px; font-weight: bold; margin-bottom: 20px; }
+        #result-text.win { color: #4ECDC4; }
+        #result-text.fail { color: #FF6B6B; }
+        #btn-continue { padding: 12px 40px; background: linear-gradient(135deg, #FFD700, #FFB700); border: none; border-radius: 20px; font-size: 18px; font-weight: bold; cursor: pointer; }
+        #level-select { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #2d1f1a, #4a3520); display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: auto; transition: 0.3s; }
+        #level-select.hide { opacity: 0; visibility: hidden; }
+        #level-select h1 { color: #FFD700; font-size: 36px; margin-bottom: 40px; text-shadow: 0 2px 10px rgba(255,215,0,0.3); }
+        .level-btn { width: 200px; padding: 20px; margin: 10px; background: linear-gradient(135deg, #8B694B, #6B5037); border: 2px solid #FFD700; border-radius: 12px; color: white; font-size: 20px; font-weight: bold; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .level-btn:hover { transform: scale(1.05); background: linear-gradient(135deg, #A07855, #8B694B); box-shadow: 0 5px 20px rgba(255,215,0,0.4); }
+        .level-btn .level-desc { font-size: 12px; font-weight: normal; color: #FFD700; }
+        #btn-back { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 8px 24px; background: rgba(0,0,0,0.7); border: 1px solid #FFD700; border-radius: 16px; color: #FFD700; font-size: 13px; cursor: pointer; pointer-events: auto; display: none; }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="canvas" width="480" height="720"></canvas>
+        <div id="ui">
+            <div id="target-panel">
+                <div class="target-row"><div class="gem-icon red"></div><span id="count-red">0</span>/<span id="goal-red">2</span></div>
+                <div class="target-row"><div class="gem-icon green"></div><span id="count-green">0</span>/<span id="goal-green">2</span></div>
+                <div class="target-row"><div class="gem-icon blue"></div><span id="count-blue">0</span>/<span id="goal-blue">2</span></div>
+                <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.2);" id="star-panel">☆☆☆</div>
+            </div>
+            <div id="steps-panel">
+                <div id="steps-num">20</div>
+                <div style="font-size:12px;color:#ccc">剩余步数</div>
+            </div>
+            <button id="btn-restart">重新开始</button>
+            <button id="btn-back">返回选关</button>
+        </div>
+        <div id="game-over">
+            <div id="result-text">过关</div>
+            <button id="btn-continue">下一关</button>
+        </div>
+        <div id="level-select">
+            <h1>宝石挖挖消</h1>
+            <button class="level-btn" data-level="0">第一关<span class="level-desc">基础挖掘</span></button>
+            <button class="level-btn" data-level="1">第二关<span class="level-desc">石块·传送门</span></button>
+            <button class="level-btn" data-level="2">第三关<span class="level-desc">变色线·换色</span></button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const WIDTH = 480;
+        const HEIGHT = 720;
+        const DIG_RADIUS = 15;
+        
+        const GRAVITY = 0.35;
+        const MAX_SPEED = 8;
+        const ROLL_ACCEL = 0.25;
+        const FRICTION = 0.98;
+        
+        let terrain = new Uint32Array(WIDTH * HEIGHT);
+        let gems = [];
+        let stars = [];
+        let stoneBlocks = [];
+        let portals = [];
+        let particles = [];
+        let digParticles = [];
+        let colorLines = [];
+        
+        let isDigging = false;
+        let hasUsedStep = false;
+        let mouseX = 0, mouseY = 0;
+        
+        let game = {
+            steps: 20,
+            goals: { red: 2, green: 2, blue: 2 },
+            collected: { red: 0, green: 0, blue: 0 },
+            stars: 0,
+            totalStars: 3,
+            isOver: false,
+            level: 0
+        };
+        
+        const LEVELS = [
+            {
+                steps: 20,
+                goals: { red: 2, green: 2, blue: 2 },
+                gems: [
+                    { x: 100, y: 120, color: 'red' },
+                    { x: 380, y: 120, color: 'red' },
+                    { x: 120, y: 280, color: 'green' },
+                    { x: 360, y: 280, color: 'green' },
+                    { x: 240, y: 160, color: 'blue' },
+                    { x: 240, y: 320, color: 'blue' }
+                ],
+                caves: [
+                    { x: 100, y: 120, radius: 35 },
+                    { x: 380, y: 120, radius: 35 },
+                    { x: 120, y: 280, radius: 35 },
+                    { x: 360, y: 280, radius: 35 },
+                    { x: 240, y: 160, radius: 35 },
+                    { x: 240, y: 320, radius: 35 }
+                ],
+                stars: [
+                    { x: 240, y: 220 },
+                    { x: 160, y: 380 },
+                    { x: 320, y: 380 }
+                ]
+            },
+            {
+                steps: 40,
+                goals: { red: 4, green: 4, blue: 4 },
+                gems: [
+                    { x: 90, y: 80, color: 'red' },
+                    { x: 390, y: 80, color: 'red' },
+                    { x: 90, y: 180, color: 'red' },
+                    { x: 390, y: 180, color: 'red' },
+                    { x: 170, y: 100, color: 'green' },
+                    { x: 310, y: 100, color: 'green' },
+                    { x: 170, y: 200, color: 'green' },
+                    { x: 310, y: 200, color: 'green' },
+                    { x: 240, y: 80, color: 'blue' },
+                    { x: 240, y: 160, color: 'blue' },
+                    { x: 240, y: 240, color: 'blue' },
+                    { x: 240, y: 300, color: 'blue' }
+                ],
+                caves: [
+                    { x: 90, y: 80, radius: 28 },
+                    { x: 390, y: 80, radius: 28 },
+                    { x: 90, y: 180, radius: 28 },
+                    { x: 390, y: 180, radius: 28 },
+                    { x: 170, y: 100, radius: 28 },
+                    { x: 310, y: 100, radius: 28 },
+                    { x: 170, y: 200, radius: 28 },
+                    { x: 310, y: 200, radius: 28 },
+                    { x: 240, y: 80, radius: 28 },
+                    { x: 240, y: 160, radius: 28 },
+                    { x: 240, y: 240, radius: 28 },
+                    { x: 240, y: 300, radius: 28 }
+                ],
+                stones: [
+                    { x: 200, y: 380, w: 80, h: 280 }
+                ],
+                portals: [
+                    { x: 90, y: 440, color: '#42A5F5' },
+                    { x: 390, y: 440, color: '#FF69B4' }
+                ],
+                stars: [
+                    { x: 90, y: 550 },
+                    { x: 390, y: 550 },
+                    { x: 240, y: 680 }
+                ]
+            },
+            {
+                steps: 30,
+                goals: { red: 2, green: 2, blue: 2 },
+                gems: [
+                    { x: 80, y: 80, color: 'blue' },
+                    { x: 80, y: 180, color: 'blue' },
+                    { x: 240, y: 80, color: 'blue' },
+                    { x: 240, y: 180, color: 'blue' },
+                    { x: 400, y: 80, color: 'blue' },
+                    { x: 400, y: 180, color: 'blue' }
+                ],
+                caves: [
+                    { x: 80, y: 80, radius: 28 },
+                    { x: 80, y: 180, radius: 28 },
+                    { x: 240, y: 80, radius: 28 },
+                    { x: 240, y: 180, radius: 28 },
+                    { x: 400, y: 80, radius: 28 },
+                    { x: 400, y: 180, radius: 28 }
+                ],
+                stones: [],
+                colorLines: [
+                    { x1: 30, y1: 300, x2: 150, y2: 400, color: 'red' },
+                    { x1: 330, y1: 400, x2: 450, y2: 300, color: 'green' }
+                ],
+                stars: [
+                    { x: 100, y: 370 },
+                    { x: 240, y: 390 },
+                    { x: 380, y: 370 }
+                ]
+            }
+        ];
+        
+        const GEM_COLORS = {
+            red: ['#FFDDDD', '#FF6B6B', '#CC3333'],
+            green: ['#88FFE8', '#4ECDC4', '#2E7D6E'],
+            blue: ['#88D0FF', '#42A5F5', '#1E67D2']
+        };
+        
+        function init(levelIdx = 0) {
+            const level = LEVELS[levelIdx % LEVELS.length];
+            
+            terrain.fill(0);
+            for (let y = 0; y < HEIGHT; y++) {
+                for (let x = 0; x < WIDTH; x++) {
+                    const noise = (Math.sin(x * 0.05) + Math.sin(y * 0.07) + Math.sin(x * 0.03 + y * 0.04)) * 5;
+                    const baseColor = 0xFF8B694B;
+                    const r = ((baseColor >> 16) & 0xFF) + noise;
+                    const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
+                    const b = (baseColor & 0xFF) + noise * 0.5;
+                    terrain[y * WIDTH + x] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
+                }
+            }
+            
+            for (let y = 350; y < HEIGHT; y++) {
+                for (let x = 0; x < WIDTH; x++) {
+                    const slopeLeft = (y - 350) * 2;
+                    const slopeRight = WIDTH - (y - 350) * 2;
+                    
+                    if (x < slopeLeft || x > slopeRight) {
+                        const noise = (Math.sin(x * 0.05) + Math.sin(y * 0.07)) * 5;
+                        const baseColor = 0xFF8B694B;
+                        const r = ((baseColor >> 16) & 0xFF) + noise;
+                        const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
+                        const b = (baseColor & 0xFF) + noise * 0.5;
+                        terrain[y * WIDTH + x] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
+                    } else {
+                        terrain[y * WIDTH + x] = 0;
+                    }
+                }
+            }
+            
+            for (let y = 480; y < HEIGHT; y++) {
+                for (let x = 0; x < WIDTH; x++) {
+                    const noise = (Math.sin(x * 0.05) + Math.sin(y * 0.07)) * 5;
+                    const baseColor = 0xFF8B694B;
+                    const r = ((baseColor >> 16) & 0xFF) + noise;
+                    const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
+                    const b = (baseColor & 0xFF) + noise * 0.5;
+                    terrain[y * WIDTH + x] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
+                }
+            }
+            
+            level.caves.forEach(cave => {
+                for (let dy = -cave.radius; dy <= cave.radius; dy++) {
+                    for (let dx = -cave.radius; dx <= cave.radius; dx++) {
+                        if (dx*dx + dy*dy <= cave.radius*cave.radius) {
+                            const nx = cave.x + dx;
+                            const ny = cave.y + dy;
+                            if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT) {
+                                terrain[ny * WIDTH + nx] = 0;
+                            }
+                        }
+                    }
+                }
+            });
+            
+            gems = [];
+            level.gems.forEach(g => {
+                gems.push({
+                    x: g.x, y: g.y,
+                    vx: 0, vy: 0,
+                    radius: 14,
+                    color: g.color,
+                    alive: true,
+                    onGround: false,
+                    rotation: Math.random() * Math.PI * 2,
+                    rotSpeed: 0
+                });
+            });
+            
+            stars = [];
+            level.stars.forEach(s => {
+                stars.push({
+                    x: s.x, y: s.y,
+                    radius: 12,
+                    collected: false,
+                    rotation: 0
+                });
+                
+                for (let dy = -20; dy <= 20; dy++) {
+                    for (let dx = -20; dx <= 20; dx++) {
+                        if (dx*dx + dy*dy <= 20*20) {
+                            const nx = s.x + dx;
+                            const ny = s.y + dy;
+                            if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT) {
+                                terrain[ny * WIDTH + nx] = 0;
+                            }
+                        }
+                    }
+                }
+            });
+            
+            stoneBlocks = [];
+            if (level.stones) {
+                level.stones.forEach(s => {
+                    stoneBlocks.push({ x: s.x, y: s.y, w: s.w, h: s.h });
+                    for (let dy = 0; dy < s.h; dy++) {
+                        for (let dx = 0; dx < s.w; dx++) {
+                            const nx = s.x + dx;
+                            const ny = s.y + dy;
+                            if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT) {
+                                terrain[ny * WIDTH + nx] = 0;
+                            }
+                        }
+                    }
+                });
+            }
+            
+            portals = [];
+            if (level.portals) {
+                level.portals.forEach(p => {
+                    portals.push({ x: p.x, y: p.y, color: p.color, radius: 22, cooldown: 0, rotation: 0 });
+                    for (let dy = -30; dy <= 30; dy++) {
+                        for (let dx = -30; dx <= 30; dx++) {
+                            if (dx*dx + dy*dy <= 30*30) {
+                                const nx = p.x + dx;
+                                const ny = p.y + dy;
+                                if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT) {
+                                    terrain[ny * WIDTH + nx] = 0;
+                                }
+                            }
+                        }
+                    }
+                    const tunnelDir = p.x < WIDTH / 2 ? 1 : -1;
+                    for (let dx = 0; dx < 60; dx++) {
+                        for (let dy = -12; dy <= 12; dy++) {
+                            const nx = p.x + tunnelDir * dx;
+                            const ny = p.y + dy;
+                            if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT) {
+                                terrain[ny * WIDTH + nx] = 0;
+                            }
+                        }
+                    }
+                    for (let dy = -120; dy < -20; dy++) {
+                        for (let dx = -14; dx <= 14; dx++) {
+                            const nx = p.x + dx;
+                            const ny = p.y + dy;
+                            if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT) {
+                                terrain[ny * WIDTH + nx] = 0;
+                            }
+                        }
+                    }
+                    for (let dy = 20; dy < 150; dy++) {
+                        for (let dx = -14; dx <= 14; dx++) {
+                            const nx = p.x + dx;
+                            const ny = p.y + dy;
+                            if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT) {
+                                terrain[ny * WIDTH + nx] = 0;
+                            }
+                        }
+                    }
+                });
+            }
+            
+            colorLines = [];
+            if (level.colorLines) {
+                level.colorLines.forEach(line => {
+                    colorLines.push({ x1: line.x1, y1: line.y1, x2: line.x2, y2: line.y2, color: line.color });
+                    const minX = Math.min(line.x1, line.x2) - 10;
+                    const maxX = Math.max(line.x1, line.x2) + 10;
+                    const minY = Math.min(line.y1, line.y2) - 10;
+                    const maxY = Math.max(line.y1, line.y2) + 10;
+                    for (let y = minY; y <= maxY; y++) {
+                        for (let x = minX; x <= maxX; x++) {
+                            if (x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT) {
+                                const dx = x - line.x1;
+                                const dy = y - line.y1;
+                                const lx = line.x2 - line.x1;
+                                const ly = line.y2 - line.y1;
+                                const len2 = lx*lx + ly*ly;
+                                let t = len2 > 0 ? (dx*lx + dy*ly) / len2 : 0;
+                                t = Math.max(0, Math.min(1, t));
+                                const px = line.x1 + t * lx;
+                                const py = line.y1 + t * ly;
+                                const dist = Math.sqrt((x-px)**2 + (y-py)**2);
+                                if (dist < 12) {
+                                    terrain[y * WIDTH + x] = 0;
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            particles = [];
+            digParticles = [];
+            game = {
+                steps: level.steps,
+                goals: level.goals,
+                collected: { red: 0, green: 0, blue: 0 },
+                stars: 0,
+                totalStars: level.stars.length,
+                isOver: false,
+                level: levelIdx
+            };
+            
+            updateUI();
+            document.getElementById('game-over').classList.remove('show');
+        }
+        
+        function removeDirt(x, y) {
+            const r = DIG_RADIUS;
+            let hasDirt = false;
+            
+            for (let dy = -r; dy <= r; dy++) {
+                for (let dx = -r; dx <= r; dx++) {
+                    if (dx*dx + dy*dy <= r*r) {
+                        const nx = Math.floor(x + dx);
+                        const ny = Math.floor(y + dy);
+                        if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT) {
+                            if (isStone(nx, ny)) continue;
+                            if (terrain[ny * WIDTH + nx] !== 0) {
+                                hasDirt = true;
+                                terrain[ny * WIDTH + nx] = 0;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            if (hasDirt && Math.random() > 0.7) {
+                for (let i = 0; i < 3; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 1 + Math.random() * 2;
+                    digParticles.push({
+                        x: x + (Math.random() - 0.5) * 20,
+                        y: y + (Math.random() - 0.5) * 20,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        radius: 2 + Math.random() * 3,
+                        color: ['#C4A35A', '#A07855', '#8B694B'][Math.floor(Math.random() * 3)],
+                        life: 1,
+                        decay: 0.05 + Math.random() * 0.03
+                    });
+                }
+            }
+        }
+        
+        function drawTerrain() {
+            const imgData = ctx.createImageData(WIDTH, HEIGHT);
+            const buf = new Uint32Array(imgData.data.buffer);
+            buf.set(terrain);
+            ctx.putImageData(imgData, 0, 0);
+            
+            ctx.fillStyle = '#3d2817';
+            ctx.fillRect(0, 0, WIDTH, 2);
+            ctx.fillRect(0, HEIGHT-2, WIDTH, 2);
+            ctx.fillRect(0, 0, 2, HEIGHT);
+            ctx.fillRect(WIDTH-2, 0, 2, HEIGHT);
+        }
+        
+        function drawHexagon(x, y, radius, rotation) {
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const angle = rotation + (Math.PI / 3) * i;
+                const px = x + Math.cos(angle) * radius;
+                const py = y + Math.sin(angle) * radius;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+        }
+        
+        function drawGems() {
+            gems.forEach(g => {
+                if (!g.alive) return;
+                
+                ctx.save();
+                
+                ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                ctx.shadowBlur = 8;
+                ctx.shadowOffsetX = 4;
+                ctx.shadowOffsetY = 4;
+                
+                const colors = GEM_COLORS[g.color];
+                const grad = ctx.createRadialGradient(
+                    g.x - g.radius*0.3, g.y - g.radius*0.3, 0,
+                    g.x, g.y, g.radius
+                );
+                grad.addColorStop(0, colors[0]);
+                grad.addColorStop(0.6, colors[1]);
+                grad.addColorStop(1, colors[2]);
+                
+                drawHexagon(g.x, g.y, g.radius, g.rotation);
+                ctx.fillStyle = grad;
+                ctx.fill();
+                
+                ctx.shadowColor = 'rgba(255,255,255,0.3)';
+                ctx.shadowBlur = 10;
+                ctx.shadowOffsetX = -2;
+                ctx.shadowOffsetY = -2;
+                
+                drawHexagon(g.x, g.y, g.radius * 0.5, g.rotation + 0.3);
+                ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                ctx.fill();
+                
+                ctx.restore();
+            });
+        }
+        
+        function drawStars() {
+            stars.forEach(star => {
+                if (star.collected) return;
+                
+                ctx.save();
+                
+                star.rotation += 0.02;
+                const scale = 1 + Math.sin(Date.now() / 300) * 0.1;
+                
+                ctx.translate(star.x, star.y);
+                ctx.rotate(star.rotation);
+                ctx.scale(scale, scale);
+                
+                ctx.shadowColor = '#FFD700';
+                ctx.shadowBlur = 15;
+                
+                const points = 5;
+                const outerRadius = star.radius;
+                const innerRadius = star.radius * 0.5;
+                
+                ctx.beginPath();
+                for (let i = 0; i < points * 2; i++) {
+                    const radius = i % 2 === 0 ? outerRadius : innerRadius;
+                    const angle = (Math.PI / points) * i - Math.PI / 2;
+                    const px = Math.cos(angle) * radius;
+                    const py = Math.sin(angle) * radius;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                
+                const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, outerRadius);
+                grad.addColorStop(0, '#FFFFFF');
+                grad.addColorStop(0.4, '#FFFF00');
+                grad.addColorStop(1, '#FFAA00');
+                ctx.fillStyle = grad;
+                ctx.fill();
+                
+                ctx.restore();
+            });
+        }
+        
+        function drawStones() {
+            stoneBlocks.forEach(s => {
+                ctx.save();
+                
+                ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                ctx.shadowBlur = 6;
+                ctx.shadowOffsetX = 3;
+                ctx.shadowOffsetY = 3;
+                
+                const grad = ctx.createLinearGradient(s.x, s.y, s.x, s.y + s.h);
+                grad.addColorStop(0, '#9E9E9E');
+                grad.addColorStop(0.5, '#757575');
+                grad.addColorStop(1, '#616161');
+                ctx.fillStyle = grad;
+                ctx.fillRect(s.x, s.y, s.w, s.h);
+                
+                ctx.strokeStyle = '#424242';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(s.x, s.y, s.w, s.h);
+                
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = 'rgba(255,255,255,0.15)';
+                ctx.fillRect(s.x + 2, s.y + 2, s.w - 4, 3);
+                
+                ctx.restore();
+            });
+        }
+        
+        function drawPortals() {
+            portals.forEach((p, idx) => {
+                ctx.save();
+                
+                p.rotation = (p.rotation || 0) + 0.05;
+                const pulse = 1 + Math.sin(Date.now() / 200) * 0.15;
+                
+                ctx.translate(p.x, p.y);
+                
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 20;
+                
+                ctx.rotate(p.rotation);
+                for (let ring = 0; ring < 3; ring++) {
+                    const r = (p.radius - ring * 5) * pulse;
+                    if (r <= 0) continue;
+                    ctx.beginPath();
+                    for (let i = 0; i < 6; i++) {
+                        const a = (Math.PI / 3) * i;
+                        const px = Math.cos(a) * r;
+                        const py = Math.sin(a) * r;
+                        if (i === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath();
+                    ctx.strokeStyle = p.color;
+                    ctx.lineWidth = 2;
+                    ctx.globalAlpha = 0.8 - ring * 0.2;
+                    ctx.stroke();
+                }
+                
+                ctx.globalAlpha = 0.3;
+                ctx.beginPath();
+                ctx.arc(0, 0, p.radius * 0.5 * pulse, 0, Math.PI * 2);
+                const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, p.radius * 0.5);
+                grad.addColorStop(0, p.color);
+                grad.addColorStop(1, 'transparent');
+                ctx.fillStyle = grad;
+                ctx.fill();
+                
+                ctx.restore();
+            });
+        }
+
+        function drawColorLines() {
+            colorLines.forEach(line => {
+                const colors = GEM_COLORS[line.color] || ['#fff', '#fff', '#fff'];
+                ctx.save();
+                ctx.shadowColor = colors[1];
+                ctx.shadowBlur = 18;
+                ctx.strokeStyle = colors[1];
+                ctx.lineWidth = 7;
+                ctx.lineCap = 'round';
+                ctx.globalAlpha = 0.9;
+                ctx.beginPath();
+                ctx.moveTo(line.x1, line.y1);
+                ctx.lineTo(line.x2, line.y2);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+                ctx.globalAlpha = 0.5;
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = colors[0];
+                ctx.stroke();
+                ctx.restore();
+            });
+        }
+
+        function isStone(x, y) {
+            for (let i = 0; i < stoneBlocks.length; i++) {
+                const s = stoneBlocks[i];
+                if (x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h) return true;
+            }
+            return false;
+        }
+        
+        function isTerrain(x, y) {
+            if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) return true;
+            if (isStone(x, y)) return true;
+            return terrain[Math.floor(y) * WIDTH + Math.floor(x)] !== 0;
+        }
+        
+        function getTerrainHeight(x, startY) {
+            for (let y = Math.floor(startY); y < HEIGHT; y++) {
+                if (isTerrain(x, y)) {
+                    return y;
+                }
+            }
+            return HEIGHT;
+        }
+        
+        function updateGems() {
+            gems.forEach(g => {
+                if (!g.alive) return;
+                
+                const groundHeight = getTerrainHeight(g.x, g.y + g.radius);
+                const distToGround = groundHeight - (g.y + g.radius);
+                
+                if (distToGround > 0.5) {
+                    g.vy += GRAVITY;
+                    if (g.vy > MAX_SPEED) g.vy = MAX_SPEED;
+                    g.onGround = false;
+                } else {
+                    g.y = groundHeight - g.radius - 0.1;
+                    g.vy = 0;
+                    g.onGround = true;
+                }
+                
+                if (g.onGround) {
+                    const leftHeight = getTerrainHeight(g.x - g.radius - 3, g.y + g.radius);
+                    const rightHeight = getTerrainHeight(g.x + g.radius + 3, g.y + g.radius);
+                    const centerHeight = groundHeight;
+                    
+                    const diffLeft = leftHeight - centerHeight;
+                    const diffRight = rightHeight - centerHeight;
+                    
+                    if (diffLeft > 4) {
+                        g.vx -= ROLL_ACCEL;
+                    } else if (diffRight > 4) {
+                        g.vx += ROLL_ACCEL;
+                    }
+                }
+                
+                g.x += g.vx;
+                g.y += g.vy;
+                
+                if (g.x - g.radius < 0) {
+                    g.x = g.radius;
+                    g.vx = 0;
+                }
+                if (g.x + g.radius > WIDTH) {
+                    g.x = WIDTH - g.radius;
+                    g.vx = 0;
+                }
+                if (g.y + g.radius > HEIGHT) {
+                    g.y = HEIGHT - g.radius;
+                    g.vy = 0;
+                    g.onGround = true;
+                }
+                
+                for (let dx = -g.radius; dx <= g.radius; dx++) {
+                    for (let dy = -g.radius; dy <= g.radius; dy++) {
+                        if (dx*dx + dy*dy <= g.radius*g.radius) {
+                            const tx = g.x + dx;
+                            const ty = g.y + dy;
+                            if (isTerrain(tx, ty)) {
+                                const distX = tx - g.x;
+                                const distY = ty - g.y;
+                                const dist = Math.sqrt(distX*distX + distY*distY);
+                                if (dist > 0 && dist < g.radius) {
+                                    const pushX = (distX / dist) * (g.radius - dist + 1);
+                                    const pushY = (distY / dist) * (g.radius - dist + 1);
+                                    g.x -= pushX;
+                                    g.y -= pushY;
+                                    g.vx = pushX * 0.3;
+                                    g.vy = pushY * 0.3;
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                g.vx *= FRICTION;
+                g.vy *= FRICTION;
+                
+                g.rotation += g.vx * 0.05;
+                
+                if (Math.abs(g.vx) < 0.05) g.vx = 0;
+                if (Math.abs(g.vy) < 0.05) g.vy = 0;
+                
+                stars.forEach(star => {
+                    if (star.collected) return;
+                    const dx = g.x - star.x;
+                    const dy = g.y - star.y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < g.radius + star.radius) {
+                        star.collected = true;
+                        game.stars++;
+                        createStarCollectEffect(star.x, star.y);
+                        updateUI();
+                    }
+                });
+
+                colorLines.forEach(line => {
+                    const ldx = line.x2 - line.x1;
+                    const ldy = line.y2 - line.y1;
+                    const len2 = ldx*ldx + ldy*ldy;
+                    let t = len2 > 0 ? ((g.x - line.x1) * ldx + (g.y - line.y1) * ldy) / len2 : 0;
+                    t = Math.max(0, Math.min(1, t));
+                    const px = line.x1 + t * ldx;
+                    const py = line.y1 + t * ldy;
+                    const dist = Math.sqrt((g.x - px)**2 + (g.y - py)**2);
+                    if (dist < g.radius + 4 && g.color !== line.color) {
+                        g.color = line.color;
+                        createExplosion(g.x, g.y, line.color);
+                    }
+                });
+                
+                if (portals.length >= 2 && !g.teleportCooldown) {
+                    for (let pi = 0; pi < portals.length; pi++) {
+                        const p = portals[pi];
+                        const pdx = g.x - p.x;
+                        const pdy = g.y - p.y;
+                        const pdist = Math.sqrt(pdx*pdx + pdy*pdy);
+                        if (pdist < p.radius * 0.85) {
+                            const other = portals[(pi + 1) % portals.length];
+                            g.x = other.x;
+                            g.y = other.y + 28;
+                            g.vx = 0;
+                            g.vy = 3;
+                            g.teleportCooldown = 80;
+                            createPortalEffect(p.x, p.y, p.color);
+                            createPortalEffect(other.x, other.y, other.color);
+                            break;
+                        }
+                    }
+                }
+                if (g.teleportCooldown > 0) g.teleportCooldown--;
+            });
+            
+            checkCollisions();
+        }
+        
+        function checkCollisions() {
+            const toRemove = [];
+            
+            for (let i = 0; i < gems.length; i++) {
+                for (let j = i + 1; j < gems.length; j++) {
+                    const a = gems[i];
+                    const b = gems[j];
+                    if (!a.alive || !b.alive) continue;
+                    
+                    const dx = b.x - a.x;
+                    const dy = b.y - a.y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    const minDist = a.radius + b.radius;
+                    
+                    if (dist < minDist) {
+                        if (a.color === b.color) {
+                            toRemove.push(a, b);
+                        } else {
+                            const nx = dx / dist;
+                            const ny = dy / dist;
+                            const overlap = minDist - dist;
+                            
+                            a.x -= nx * overlap * 0.5;
+                            b.x += nx * overlap * 0.5;
+                            a.y -= ny * overlap * 0.5;
+                            b.y += ny * overlap * 0.5;
+                        }
+                    }
+                }
+            }
+            
+            toRemove.forEach(g => {
+                g.alive = false;
+                game.collected[g.color]++;
+            });
+            
+            if (toRemove.length > 0) {
+                const removed = toRemove.slice(0, 2);
+                createExplosion((removed[0].x + removed[1].x)/2, (removed[0].y + removed[1].y)/2);
+                updateUI();
+                checkWin();
+            }
+            
+            gems = gems.filter(g => g.alive);
+        }
+        
+        function createExplosion(x, y) {
+            for (let i = 0; i < 24; i++) {
+                const angle = (Math.PI * 2 * i) / 24 + Math.random() * 0.3;
+                const speed = 4 + Math.random() * 6;
+                particles.push({
+                    x: x, y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    radius: 2 + Math.random() * 5,
+                    color: ['#FFFF00', '#FFFFFF', '#FFA500', '#FFCC00', '#FF69B4'][Math.floor(Math.random() * 5)],
+                    life: 1,
+                    decay: 0.025 + Math.random() * 0.02
+                });
+            }
+            
+            for (let i = 0; i < 8; i++) {
+                const angle = (Math.PI * 2 * i) / 8;
+                particles.push({
+                    x: x, y: y,
+                    vx: Math.cos(angle) * 2,
+                    vy: Math.sin(angle) * 2,
+                    radius: 8 + Math.random() * 6,
+                    color: 'rgba(255,255,255,0.8)',
+                    life: 0.4,
+                    decay: 0.08
+                });
+            }
+        }
+        
+        function createStarCollectEffect(x, y) {
+            for (let i = 0; i < 12; i++) {
+                const angle = (Math.PI * 2 * i) / 12;
+                const speed = 2 + Math.random() * 3;
+                particles.push({
+                    x: x, y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    radius: 3 + Math.random() * 4,
+                    color: '#FFD700',
+                    life: 1,
+                    decay: 0.04 + Math.random() * 0.03
+                });
+            }
+            
+            particles.push({
+                x: x, y: y,
+                vx: 0, vy: -3,
+                radius: 16,
+                color: 'rgba(255,215,0,0.6)',
+                life: 0.6,
+                decay: 0.06
+            });
+        }
+        
+        function createPortalEffect(x, y, color) {
+            for (let i = 0; i < 16; i++) {
+                const angle = (Math.PI * 2 * i) / 16;
+                const speed = 3 + Math.random() * 4;
+                particles.push({
+                    x: x, y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    radius: 3 + Math.random() * 4,
+                    color: color,
+                    life: 1,
+                    decay: 0.03 + Math.random() * 0.02
+                });
+            }
+        }
+        
+        function updateParticles() {
+            particles = particles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.1;
+                p.life -= p.decay;
+                p.radius *= 0.94;
+                return p.life > 0;
+            });
+            
+            digParticles = digParticles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.2;
+                p.life -= p.decay;
+                p.radius *= 0.96;
+                return p.life > 0;
+            });
+        }
+        
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            
+            digParticles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            
+            ctx.globalAlpha = 1;
+            ctx.shadowBlur = 0;
+        }
+        
+        function updateUI() {
+            document.getElementById('count-red').textContent = game.collected.red;
+            document.getElementById('goal-red').textContent = game.goals.red;
+            document.getElementById('count-green').textContent = game.collected.green;
+            document.getElementById('goal-green').textContent = game.goals.green;
+            document.getElementById('count-blue').textContent = game.collected.blue;
+            document.getElementById('goal-blue').textContent = game.goals.blue;
+            document.getElementById('steps-num').textContent = game.steps;
+            
+            const starPanel = document.getElementById('star-panel');
+            if (starPanel) {
+                starPanel.innerHTML = '';
+                for (let i = 0; i < game.totalStars; i++) {
+                    const star = document.createElement('span');
+                    star.textContent = i < game.stars ? '⭐' : '☆';
+                    star.style.fontSize = '18px';
+                    starPanel.appendChild(star);
+                }
+            }
+        }
+        
+        function checkWin() {
+            const colors = ['red', 'green', 'blue'];
+            if (colors.every(c => game.collected[c] >= game.goals[c])) {
+                game.isOver = true;
+                showResult(true);
+            }
+        }
+        
+        function checkFail() {
+            if (game.steps <= 0) {
+                const colors = ['red', 'green', 'blue'];
+                if (colors.some(c => game.collected[c] < game.goals[c])) {
+                    game.isOver = true;
+                    showResult(false);
+                }
+            }
+        }
+        
+        function showResult(isWin) {
+            const panel = document.getElementById('game-over');
+            const text = document.getElementById('result-text');
+            const btn = document.getElementById('btn-continue');
+            panel.classList.add('show');
+            text.textContent = isWin ? '过关' : '失败';
+            text.className = isWin ? 'win' : 'fail';
+            btn.textContent = isWin ? '下一关' : '重新开始';
+        }
+        
+        function drawCursor() {
+            ctx.beginPath();
+            ctx.arc(mouseX, mouseY, DIG_RADIUS + 2, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(mouseX, mouseY, DIG_RADIUS + 2, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.1)';
+            ctx.fill();
+        }
+        
+        function gameLoop() {
+            ctx.clearRect(0, 0, WIDTH, HEIGHT);
+            
+            ctx.fillStyle = '#4a3520';
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+            
+            drawTerrain();
+            drawColorLines();
+            drawPortals();
+            drawStones();
+            drawStars();
+            drawGems();
+            drawParticles();
+            drawCursor();
+            
+            if (!game.isOver) {
+                updateGems();
+                updateParticles();
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        canvas.addEventListener('mousedown', e => {
+            if (game.isOver) return;
+            isDigging = true;
+            hasUsedStep = false;
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+            removeDirt(mouseX, mouseY);
+            if (!hasUsedStep) {
+                game.steps--;
+                updateUI();
+                checkFail();
+                hasUsedStep = true;
+            }
+        });
+        
+        canvas.addEventListener('mousemove', e => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+            if (!isDigging || game.isOver) return;
+            removeDirt(mouseX, mouseY);
+        });
+        
+        canvas.addEventListener('mouseup', () => {
+            isDigging = false;
+        });
+        
+        canvas.addEventListener('mouseleave', () => {
+            isDigging = false;
+        });
+        
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            init(game.level);
+        });
+        
+        document.getElementById('btn-back').addEventListener('click', () => {
+            showLevelSelect();
+        });
+        
+        document.getElementById('btn-continue').addEventListener('click', () => {
+            const nextLevel = game.level + 1;
+            if (nextLevel < LEVELS.length) {
+                startLevel(nextLevel);
+            } else {
+                showLevelSelect();
+            }
+        });
+        
+        document.querySelectorAll('.level-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const levelIdx = parseInt(btn.dataset.level);
+                startLevel(levelIdx);
+            });
+        });
+        
+        function showLevelSelect() {
+            document.getElementById('level-select').classList.remove('hide');
+            document.getElementById('btn-back').style.display = 'none';
+            document.getElementById('game-over').classList.remove('show');
+            game.isOver = true;
+        }
+        
+        function startLevel(levelIdx) {
+            document.getElementById('level-select').classList.add('hide');
+            document.getElementById('btn-back').style.display = 'block';
+            init(levelIdx);
+        }
+        
+        showLevelSelect();
+        gameLoop();
+    </script>
+</body>
+</html>
