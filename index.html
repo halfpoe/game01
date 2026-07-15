@@ -59,6 +59,7 @@
             <button class="level-btn" data-level="0">第一关<span class="level-desc">基础挖掘</span></button>
             <button class="level-btn" data-level="1">第二关<span class="level-desc">石块·传送门</span></button>
             <button class="level-btn" data-level="2">第三关<span class="level-desc">变色线·换色</span></button>
+            <button class="level-btn" data-level="3">第四关<span class="level-desc">岩浆·机关</span></button>
         </div>
     </div>
 
@@ -78,10 +79,12 @@
         let gems = [];
         let stars = [];
         let stoneBlocks = [];
+        let movingBlocks = [];
         let portals = [];
         let particles = [];
         let digParticles = [];
         let colorLines = [];
+        let lavaAreas = [];
         
         let isDigging = false;
         let hasUsedStep = false;
@@ -118,9 +121,9 @@
                     { x: 240, y: 320, radius: 35 }
                 ],
                 stars: [
-                    { x: 240, y: 220 },
-                    { x: 160, y: 380 },
-                    { x: 320, y: 380 }
+                    { x: 240, y: 220, targetY: 220, raised: true },
+                    { x: 160, y: 380, targetY: 380, raised: true },
+                    { x: 320, y: 380, targetY: 380, raised: true }
                 ]
             },
             {
@@ -162,9 +165,9 @@
                     { x: 390, y: 440, color: '#FF69B4' }
                 ],
                 stars: [
-                    { x: 90, y: 550 },
-                    { x: 390, y: 550 },
-                    { x: 240, y: 680 }
+                    { x: 90, y: 550, targetY: 550, raised: true },
+                    { x: 390, y: 550, targetY: 550, raised: true },
+                    { x: 240, y: 680, targetY: 680, raised: true }
                 ]
             },
             {
@@ -192,9 +195,46 @@
                     { x1: 330, y1: 400, x2: 450, y2: 300, color: 'green' }
                 ],
                 stars: [
-                    { x: 100, y: 370 },
-                    { x: 240, y: 390 },
-                    { x: 380, y: 370 }
+                    { x: 100, y: 370, targetY: 370, raised: true },
+                    { x: 240, y: 390, targetY: 390, raised: true },
+                    { x: 380, y: 370, targetY: 370, raised: true }
+                ]
+            },
+            {
+                steps: 35,
+                goals: { red: 2, green: 2, blue: 2 },
+                gems: [
+                    { x: 140, y: 100, color: 'blue' },
+                    { x: 140, y: 250, color: 'blue' },
+                    { x: 340, y: 100, color: 'green' },
+                    { x: 340, y: 250, color: 'green' },
+                    { x: 240, y: 50, color: 'red' },
+                    { x: 240, y: 180, color: 'red' }
+                ],
+                caves: [
+                    { x: 140, y: 100, radius: 28 },
+                    { x: 140, y: 250, radius: 28 },
+                    { x: 340, y: 100, radius: 28 },
+                    { x: 340, y: 250, radius: 28 },
+                    { x: 240, y: 50, radius: 28 },
+                    { x: 240, y: 180, radius: 28 }
+                ],
+                stones: [
+                    { x: 0, y: 380, w: 80, h: 250 },
+                    { x: 400, y: 380, w: 80, h: 250 }
+                ],
+                movingBlocks: [
+                    { x: 80, y: 750, w: 120, h: 40, targetX: 80, targetY: 420, triggerX: 240, triggerY: 320, triggerW: 120, triggerH: 80 },
+                    { x: 200, y: 750, w: 80, h: 40, targetX: 200, targetY: 470, triggerX: 240, triggerY: 320, triggerW: 120, triggerH: 80 },
+                    { x: 280, y: 750, w: 120, h: 40, targetX: 280, targetY: 420, triggerX: 240, triggerY: 320, triggerW: 120, triggerH: 80 }
+                ],
+                lavaAreas: [
+                    { x: 180, y: 510, w: 120, h: 210 }
+                ],
+                stars: [
+                    { x: 120, y: 500, targetY: 400, raised: false },
+                    { x: 360, y: 500, targetY: 400, raised: false },
+                    { x: 240, y: 500, targetY: 450, raised: false }
                 ]
             }
         ];
@@ -283,7 +323,9 @@
                     x: s.x, y: s.y,
                     radius: 12,
                     collected: false,
-                    rotation: 0
+                    rotation: 0,
+                    targetY: s.targetY != null ? s.targetY : s.y,
+                    raised: s.raised != null ? s.raised : true
                 });
                 
                 for (let dy = -20; dy <= 20; dy++) {
@@ -388,6 +430,28 @@
                             }
                         }
                     }
+                });
+            }
+
+            movingBlocks = [];
+            if (level.movingBlocks) {
+                level.movingBlocks.forEach(block => {
+                    movingBlocks.push({
+                        x: block.x, y: block.y, w: block.w, h: block.h,
+                        targetX: block.targetX, targetY: block.targetY,
+                        triggerX: block.triggerX != null ? block.triggerX : block.x,
+                        triggerY: block.triggerY != null ? block.triggerY : block.y,
+                        triggerW: block.triggerW || 30,
+                        triggerH: block.triggerH || 30,
+                        moved: false, speed: 0.8
+                    });
+                });
+            }
+
+            lavaAreas = [];
+            if (level.lavaAreas) {
+                level.lavaAreas.forEach(lava => {
+                    lavaAreas.push({ x: lava.x, y: lava.y, w: lava.w, h: lava.h });
                 });
             }
 
@@ -577,6 +641,36 @@
             });
         }
         
+        function drawLava() {
+            const time = Date.now() / 300;
+            lavaAreas.forEach(lava => {
+                ctx.save();
+                ctx.shadowColor = '#FF5722';
+                ctx.shadowBlur = 15;
+                ctx.globalAlpha = 0.5;
+                
+                const grad = ctx.createLinearGradient(lava.x, lava.y, lava.x, lava.y + lava.h);
+                grad.addColorStop(0, '#FF5722');
+                grad.addColorStop(0.5, '#FF8F00');
+                grad.addColorStop(1, '#FFD700');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.roundRect(lava.x, lava.y, lava.w, lava.h, 5);
+                ctx.fill();
+                
+                ctx.strokeStyle = '#BF360C';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                ctx.globalAlpha = 0.3 + Math.sin(time) * 0.2;
+                ctx.fillStyle = '#FFEB3B';
+                ctx.fillRect(lava.x + 5, lava.y + 5 + Math.sin(time) * 5, lava.w - 10, 3);
+                ctx.fillRect(lava.x + 15, lava.y + 15 + Math.sin(time + 1) * 5, lava.w - 30, 3);
+                
+                ctx.restore();
+            });
+        }
+        
         function drawPortals() {
             portals.forEach((p, idx) => {
                 ctx.save();
@@ -621,6 +715,86 @@
             });
         }
 
+        function updateMovingBlocks() {
+            let anyBlockTriggered = false;
+            let totalDy = 0;
+            let movedCount = 0;
+            movingBlocks.forEach(block => {
+                if (!block.moved) return;
+                anyBlockTriggered = true;
+                const dx = block.targetX - block.x;
+                const dy = block.targetY - block.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                if (dist > block.speed) {
+                    block.x += (dx / dist) * block.speed;
+                    const moveY = (dy / dist) * block.speed;
+                    block.y += moveY;
+                    totalDy += moveY;
+                    movedCount++;
+                } else {
+                    block.x = block.targetX;
+                    block.y = block.targetY;
+                }
+            });
+            
+            if (movedCount > 0) {
+                const avgDy = totalDy / movedCount;
+                stars.forEach(star => {
+                    if (star.raised) return;
+                    let shouldMove = false;
+                    movingBlocks.forEach(block => {
+                        if (!block.moved) return;
+                        if (Math.abs(block.x + block.w/2 - star.x) < block.w/2 + star.radius &&
+                            block.y + block.h >= star.y - star.radius &&
+                            block.y <= star.y + star.radius) {
+                            shouldMove = true;
+                        }
+                    });
+                    if (shouldMove) {
+                        star.y += avgDy;
+                        if (star.y <= star.targetY) {
+                            star.y = star.targetY;
+                            star.raised = true;
+                        }
+                    }
+                });
+            }
+        }
+
+        function drawMovingBlocks() {
+            movingBlocks.forEach(block => {
+                ctx.save();
+                
+                if (!block.moved) {
+                    ctx.strokeStyle = '#FFD700';
+                    ctx.lineWidth = 2;
+                    ctx.globalAlpha = 0.6;
+                    ctx.setLineDash([5, 5]);
+                    ctx.beginPath();
+                    ctx.roundRect(block.triggerX - block.triggerW/2, block.triggerY - block.triggerH/2, block.triggerW, block.triggerH, 5);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    
+                    ctx.fillStyle = '#FFD700';
+                    ctx.font = 'bold 11px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('触发', block.triggerX, block.triggerY + 4);
+                }
+                
+                ctx.fillStyle = '#8B4513';
+                ctx.strokeStyle = '#5D2E0C';
+                ctx.lineWidth = 2;
+                ctx.globalAlpha = 1;
+                
+                ctx.beginPath();
+                ctx.roundRect(block.x, block.y, block.w, block.h, 5);
+                ctx.fill();
+                ctx.stroke();
+                
+                ctx.restore();
+            });
+        }
+
         function drawColorLines() {
             colorLines.forEach(line => {
                 const colors = GEM_COLORS[line.color] || ['#fff', '#fff', '#fff'];
@@ -648,6 +822,10 @@
             for (let i = 0; i < stoneBlocks.length; i++) {
                 const s = stoneBlocks[i];
                 if (x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h) return true;
+            }
+            for (let i = 0; i < movingBlocks.length; i++) {
+                const b = movingBlocks[i];
+                if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return true;
             }
             return false;
         }
@@ -759,6 +937,27 @@
                     }
                 });
 
+                for (let i = 0; i < lavaAreas.length; i++) {
+                    const lava = lavaAreas[i];
+                    if (g.x > lava.x && g.x < lava.x + lava.w &&
+                        g.y > lava.y && g.y < lava.y + lava.h) {
+                        createLavaDissolve(g.x, g.y);
+                        setTimeout(() => {
+                            game.isOver = true;
+                            showResult(false);
+                        }, 500);
+                        return;
+                    }
+                }
+
+                movingBlocks.forEach(block => {
+                    if (block.moved) return;
+                    if (g.x > block.triggerX - block.triggerW/2 && g.x < block.triggerX + block.triggerW/2 &&
+                        g.y > block.triggerY - block.triggerH/2 && g.y < block.triggerY + block.triggerH/2) {
+                        block.moved = true;
+                    }
+                });
+
                 colorLines.forEach(line => {
                     const ldx = line.x2 - line.x1;
                     const ldy = line.y2 - line.y1;
@@ -797,6 +996,8 @@
             });
             
             checkCollisions();
+            
+            gems = gems.filter(g => g.alive);
         }
         
         function checkCollisions() {
@@ -870,6 +1071,35 @@
                     color: 'rgba(255,255,255,0.8)',
                     life: 0.4,
                     decay: 0.08
+                });
+            }
+        }
+        
+        function createLavaDissolve(x, y) {
+            for (let i = 0; i < 30; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 1 + Math.random() * 3;
+                particles.push({
+                    x: x, y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed + 2,
+                    radius: 3 + Math.random() * 5,
+                    color: ['#FF5722', '#FF8F00', '#FFD700', '#FFCC80'][Math.floor(Math.random() * 4)],
+                    life: 1,
+                    decay: 0.03 + Math.random() * 0.02
+                });
+            }
+            
+            for (let i = 0; i < 15; i++) {
+                particles.push({
+                    x: x + (Math.random() - 0.5) * 30,
+                    y: y + (Math.random() - 0.5) * 30,
+                    vx: 0,
+                    vy: 3 + Math.random() * 3,
+                    radius: 2 + Math.random() * 3,
+                    color: '#FFEB3B',
+                    life: 0.8,
+                    decay: 0.04
                 });
             }
         }
@@ -1029,12 +1259,15 @@
             drawColorLines();
             drawPortals();
             drawStones();
+            drawMovingBlocks();
             drawStars();
+            drawLava();
             drawGems();
             drawParticles();
             drawCursor();
             
             if (!game.isOver) {
+                updateMovingBlocks();
                 updateGems();
                 updateParticles();
             }
