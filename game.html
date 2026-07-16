@@ -511,7 +511,15 @@
                 gems: JSON.parse(JSON.stringify(gems)),
                 stars: JSON.parse(JSON.stringify(stars)),
                 movingBlocks: JSON.parse(JSON.stringify(movingBlocks)),
-                game: JSON.parse(JSON.stringify(game))
+                game: {
+                    steps: game.steps,
+                    goals: JSON.parse(JSON.stringify(game.goals)),
+                    collected: JSON.parse(JSON.stringify(game.collected)),
+                    stars: game.stars,
+                    totalStars: game.totalStars,
+                    isOver: game.isOver,
+                    level: game.level
+                }
             };
             game.stateHistory.push(state);
             if (game.stateHistory.length > game.maxHistory) {
@@ -524,7 +532,13 @@
             gems = state.gems;
             stars = state.stars;
             movingBlocks = state.movingBlocks;
-            game = state.game;
+            game.steps = state.game.steps;
+            game.goals = state.game.goals;
+            game.collected = state.game.collected;
+            game.stars = state.game.stars;
+            game.totalStars = state.game.totalStars;
+            game.isOver = state.game.isOver;
+            game.level = state.game.level;
             updateUI();
         }
         
