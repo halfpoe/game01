@@ -31,6 +31,16 @@
         .level-btn:hover { transform: scale(1.05); background: linear-gradient(135deg, #A07855, #8B694B); box-shadow: 0 5px 20px rgba(255,215,0,0.4); }
         .level-btn .level-desc { font-size: 12px; font-weight: normal; color: #FFD700; }
         #btn-back { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 8px 24px; background: rgba(0,0,0,0.7); border: 1px solid #FFD700; border-radius: 16px; color: #FFD700; font-size: 13px; cursor: pointer; pointer-events: auto; display: none; }
+        #tools-panel { position: absolute; bottom: 60px; left: 0; width: 100%; display: flex; justify-content: center; gap: 20px; pointer-events: auto; }
+        .tool-btn { width: 80px; padding: 10px 5px; background: linear-gradient(135deg, #6B4423, #4A2C18); border: 2px solid #8B6914; border-radius: 10px; color: white; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; transition: 0.2s; }
+        .tool-btn:hover { transform: scale(1.05); background: linear-gradient(135deg, #8B5A2B, #5A3C20); }
+        .tool-btn.disabled { opacity: 0.4; cursor: not-allowed; border-color: #4A3520; }
+        .tool-btn .tool-icon { font-size: 24px; }
+        .tool-btn .tool-count { font-size: 10px; color: #FFD700; }
+        .tool-btn .tool-name { font-size: 11px; }
+        .tool-btn .tool-desc { font-size: 9px; color: #ccc; font-weight: normal; }
+        #gloves-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); padding: 20px; border-radius: 10px; color: white; font-size: 16px; text-align: center; opacity: 0; visibility: hidden; transition: 0.3s; pointer-events: none; }
+        #gloves-hint.show { opacity: 1; visibility: visible; }
     </style>
 </head>
 <body>
@@ -49,6 +59,21 @@
             </div>
             <button id="btn-restart">重新开始</button>
             <button id="btn-back">返回选关</button>
+            <div id="tools-panel">
+                <button class="tool-btn" id="tool-undo" onclick="useTool('undo')">
+                    <div class="tool-icon">↩️</div>
+                    <div class="tool-name">撤回铲</div>
+                    <div class="tool-count" id="count-undo">1</div>
+                    <div class="tool-desc">时空回溯</div>
+                </button>
+                <button class="tool-btn" id="tool-gloves" onclick="useTool('gloves')">
+                    <div class="tool-icon">🧤</div>
+                    <div class="tool-name">神奇手套</div>
+                    <div class="tool-count" id="count-gloves">1</div>
+                    <div class="tool-desc">精准拾取</div>
+                </button>
+            </div>
+            <div id="gloves-hint">请点击一颗宝石选中，再点击目标位置放置</div>
         </div>
         <div id="game-over">
             <div id="result-text">过关</div>
@@ -97,8 +122,14 @@
             stars: 0,
             totalStars: 3,
             isOver: false,
-            level: 0
+            level: 0,
+            tools: { undo: 1, gloves: 1 },
+            stateHistory: [],
+            maxHistory: 10
         };
+        
+        let isGlovesMode = false;
+        let selectedGem = null;
         
         const LEVELS = [
             {
@@ -467,8 +498,61 @@
                 level: levelIdx
             };
             
+            game.tools = { undo: 1, gloves: 1 };
+            game.stateHistory = [];
             updateUI();
             document.getElementById('game-over').classList.remove('show');
+        }
+        
+        function saveState() {
+            if (game.isOver) return;
+            const state = {
+                terrain: new Uint32Array(terrain),
+                gems: JSON.parse(JSON.stringify(gems)),
+                stars: JSON.parse(JSON.stringify(stars)),
+                movingBlocks: JSON.parse(JSON.stringify(movingBlocks)),
+                game: JSON.parse(JSON.stringify(game))
+            };
+            game.stateHistory.push(state);
+            if (game.stateHistory.length > game.maxHistory) {
+                game.stateHistory.shift();
+            }
+        }
+        
+        function loadState(state) {
+            terrain = state.terrain;
+            gems = state.gems;
+            stars = state.stars;
+            movingBlocks = state.movingBlocks;
+            game = state.game;
+            updateUI();
+        }
+        
+        function useTool(toolName) {
+            if (game.isOver) return;
+            
+            if (toolName === 'undo') {
+                if (game.tools.undo <= 0 || game.stateHistory.length === 0) return;
+                game.tools.undo--;
+                const lastState = game.stateHistory.pop();
+                loadState(lastState);
+                updateUI();
+            } else if (toolName === 'gloves') {
+                if (game.tools.gloves <= 0) return;
+                isGlovesMode = !isGlovesMode;
+                selectedGem = null;
+                const hint = document.getElementById('gloves-hint');
+                const btn = document.getElementById('tool-gloves');
+                if (isGlovesMode) {
+                    hint.classList.add('show');
+                    btn.style.borderColor = '#FFD700';
+                    btn.style.background = 'linear-gradient(135deg, #8B5A2B, #5A3C20)';
+                } else {
+                    hint.classList.remove('show');
+                    btn.style.borderColor = '#8B6914';
+                    btn.style.background = 'linear-gradient(135deg, #6B4423, #4A2C18)';
+                }
+            }
         }
         
         function removeDirt(x, y) {
@@ -1207,6 +1291,13 @@
                     starPanel.appendChild(star);
                 }
             }
+            
+            if (game.tools) {
+                document.getElementById('count-undo').textContent = game.tools.undo;
+                document.getElementById('count-gloves').textContent = game.tools.gloves;
+                document.getElementById('tool-undo').classList.toggle('disabled', game.tools.undo <= 0);
+                document.getElementById('tool-gloves').classList.toggle('disabled', game.tools.gloves <= 0);
+            }
         }
         
         function checkWin() {
@@ -1277,11 +1368,18 @@
         
         canvas.addEventListener('mousedown', e => {
             if (game.isOver) return;
-            isDigging = true;
-            hasUsedStep = false;
             const rect = canvas.getBoundingClientRect();
             mouseX = e.clientX - rect.left;
             mouseY = e.clientY - rect.top;
+            
+            if (isGlovesMode) {
+                handleGlovesClick(mouseX, mouseY);
+                return;
+            }
+            
+            saveState();
+            isDigging = true;
+            hasUsedStep = false;
             removeDirt(mouseX, mouseY);
             if (!hasUsedStep) {
                 game.steps--;
@@ -1295,7 +1393,7 @@
             const rect = canvas.getBoundingClientRect();
             mouseX = e.clientX - rect.left;
             mouseY = e.clientY - rect.top;
-            if (!isDigging || game.isOver) return;
+            if (!isDigging || game.isOver || isGlovesMode) return;
             removeDirt(mouseX, mouseY);
         });
         
@@ -1306,6 +1404,32 @@
         canvas.addEventListener('mouseleave', () => {
             isDigging = false;
         });
+        
+        function handleGlovesClick(x, y) {
+            if (selectedGem) {
+                selectedGem.x = x;
+                selectedGem.y = y;
+                selectedGem.vx = 0;
+                selectedGem.vy = 0;
+                selectedGem = null;
+                game.tools.gloves--;
+                isGlovesMode = false;
+                document.getElementById('gloves-hint').classList.remove('show');
+                document.getElementById('tool-gloves').style.borderColor = '#8B6914';
+                document.getElementById('tool-gloves').style.background = 'linear-gradient(135deg, #6B4423, #4A2C18)';
+                updateUI();
+            } else {
+                for (let i = 0; i < gems.length; i++) {
+                    const g = gems[i];
+                    const dist = Math.sqrt((g.x - x)**2 + (g.y - y)**2);
+                    if (dist < g.radius + 10) {
+                        selectedGem = g;
+                        document.getElementById('gloves-hint').textContent = '已选中宝石，请点击目标位置放置';
+                        break;
+                    }
+                }
+            }
+        }
         
         document.getElementById('btn-restart').addEventListener('click', () => {
             init(game.level);
