@@ -58,6 +58,12 @@
         #gloves-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.85); padding: 16px 24px; border-radius: 10px; color: white; font-size: 14px; text-align: center; opacity: 0; visibility: hidden; transition: 0.3s; pointer-events: none; max-width: 80%; }
         #gloves-hint.show { opacity: 1; visibility: visible; }
         
+        #pause-panel { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; visibility: hidden; pointer-events: auto; transition: 0.3s; }
+        #pause-panel.show { opacity: 1; visibility: visible; }
+        .pause-title { color: #FFD700; font-size: 32px; font-weight: bold; margin-bottom: 30px; }
+        .pause-btn { width: 200px; padding: 14px 20px; margin: 10px; background: linear-gradient(135deg, #8B694B, #6B5037); border: 2px solid #FFD700; border-radius: 10px; color: white; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .pause-btn:hover { transform: scale(1.05); background: linear-gradient(135deg, #A07855, #8B694B); }
+        
         @media (max-width: 480px) {
             #game-container { border-radius: 0; }
             .tool-btn { max-width: 60px; padding: 6px 3px; }
@@ -98,9 +104,13 @@
                     <div class="tool-desc">精准拾取</div>
                 </button>
             </div>
-            <button id="btn-restart">重新开始</button>
-            <button id="btn-back">返回选关</button>
             <div id="gloves-hint">请点击一颗宝石选中，再点击目标位置放置</div>
+        </div>
+        <div id="pause-panel">
+            <div class="pause-title">暂停</div>
+            <button class="pause-btn" id="btn-resume">继续游戏</button>
+            <button class="pause-btn" id="btn-pause-restart">重玩游戏</button>
+            <button class="pause-btn" id="btn-pause-back">返回选关</button>
         </div>
         <div id="game-over">
             <div id="result-text">过关</div>
@@ -152,7 +162,8 @@
             level: 0,
             tools: { undo: 1, gloves: 1 },
             stateHistory: [],
-            maxHistory: 10
+            maxHistory: 10,
+            paused: false
         };
         
         let isGlovesMode = false;
@@ -1360,6 +1371,7 @@
         }
         
         function showResult(isWin) {
+            game.paused = false;
             const panel = document.getElementById('game-over');
             const text = document.getElementById('result-text');
             const btn = document.getElementById('btn-continue');
@@ -1398,7 +1410,7 @@
             drawParticles();
             drawCursor();
             
-            if (!game.isOver) {
+            if (!game.isOver && !game.paused) {
                 updateMovingBlocks();
                 updateGems();
                 updateParticles();
@@ -1472,15 +1484,23 @@
             }
         }
         
-        document.getElementById('btn-restart').addEventListener('click', () => {
+        document.getElementById('btn-pause').addEventListener('click', () => {
+            game.paused = true;
+            document.getElementById('pause-panel').classList.add('show');
+        });
+        
+        document.getElementById('btn-resume').addEventListener('click', () => {
+            game.paused = false;
+            document.getElementById('pause-panel').classList.remove('show');
+        });
+        
+        document.getElementById('btn-pause-restart').addEventListener('click', () => {
+            document.getElementById('pause-panel').classList.remove('show');
             init(game.level);
         });
         
-        document.getElementById('btn-pause').addEventListener('click', () => {
-            showLevelSelect();
-        });
-        
-        document.getElementById('btn-back').addEventListener('click', () => {
+        document.getElementById('btn-pause-back').addEventListener('click', () => {
+            document.getElementById('pause-panel').classList.remove('show');
             showLevelSelect();
         });
         
