@@ -6,38 +6,40 @@
     <title>宝石挖挖消</title>
     <style>
         * { box-sizing: border-box; }
-        body { margin: 0; padding: 0; background: #2d1f1a; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: Arial, sans-serif; overflow: hidden; }
-        #game-container { position: relative; width: 100%; max-width: 480px; height: 100vh; max-height: 720px; border-radius: 0; overflow: hidden; }
+        body { margin: 0; padding: 0; background: #1a1a2e; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: Arial, sans-serif; overflow: hidden; }
+        #game-wrapper { position: relative; width: 100%; height: 100vh; display: flex; justify-content: center; align-items: center; }
+        #game-container { position: relative; width: 375px; height: 812px; background: #1a1a1a; border-radius: 40px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.5); border: 8px solid #333; }
+        #canvas-wrapper { position: absolute; top: 0; left: 0; width: 100%; height: calc(100% - 70px); display: flex; justify-content: center; align-items: center; }
+        #canvas-inner { position: relative; width: 375px; height: 562.5px; }
         canvas { display: block; width: 100%; height: 100%; background: #4a3520; cursor: none; }
         #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
         
-        #btn-pause { position: absolute; top: 10px; left: 10px; width: 40px; height: 40px; background: rgba(0,0,0,0.6); border: 2px solid #FFD700; border-radius: 50%; color: #FFD700; font-size: 20px; cursor: pointer; pointer-events: auto; display: flex; align-items: center; justify-content: center; }
+        #btn-pause { position: absolute; top: 15px; left: 15px; width: 36px; height: 36px; background: rgba(0,0,0,0.6); border: 2px solid #FFD700; border-radius: 50%; color: #FFD700; font-size: 16px; cursor: pointer; pointer-events: auto; display: flex; align-items: center; justify-content: center; }
         #btn-pause:hover { background: rgba(0,0,0,0.8); }
         
-        #top-panel { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+        #top-panel { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
         
-        #target-panel { background: rgba(0,0,0,0.7); padding: 8px 16px; border-radius: 8px; color: white; font-size: 14px; display: flex; gap: 16px; }
-        .target-row { display: flex; align-items: center; gap: 6px; }
-        .gem-icon { width: 18px; height: 18px; border-radius: 50%; }
+        #target-panel { background: rgba(0,0,0,0.7); padding: 6px 14px; border-radius: 8px; color: white; font-size: 13px; display: flex; gap: 12px; }
+        .target-row { display: flex; align-items: center; gap: 5px; }
+        .gem-icon { width: 16px; height: 16px; border-radius: 50%; }
         .gem-icon.red { background: linear-gradient(135deg, #FF6B6B, #EE5A5A); }
         .gem-icon.green { background: linear-gradient(135deg, #4ECDC4, #44A08D); }
         .gem-icon.blue { background: linear-gradient(135deg, #4FC3F7, #29B6F6); }
         
-        #star-panel { margin-top: 8px; font-size: 18px; color: #FFD700; background: rgba(0,0,0,0.5); padding: 4px 12px; border-radius: 10px; }
+        #star-panel { margin-top: 6px; font-size: 16px; color: #FFD700; background: rgba(0,0,0,0.5); padding: 4px 12px; border-radius: 10px; }
         
-        #steps-panel { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); padding: 8px 12px; border-radius: 8px; color: white; text-align: center; }
-        #steps-num { font-size: 24px; font-weight: bold; color: #FFD700; }
+        #steps-panel { position: absolute; top: 15px; right: 15px; background: rgba(0,0,0,0.7); padding: 6px 12px; border-radius: 8px; color: white; text-align: center; }
+        #steps-num { font-size: 20px; font-weight: bold; color: #FFD700; }
         
-        #btn-restart { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); padding: 8px 24px; background: linear-gradient(135deg, #FFD700, #FFB700); border: none; border-radius: 20px; font-size: 14px; font-weight: bold; cursor: pointer; pointer-events: auto; }
-        
-        #tools-panel { position: absolute; bottom: 50px; left: 0; width: 100%; display: flex; justify-content: center; gap: 15px; pointer-events: auto; padding: 0 10px; }
-        .tool-btn { flex: 1; max-width: 70px; padding: 8px 4px; background: linear-gradient(135deg, #6B4423, #4A2C18); border: 2px solid #8B6914; border-radius: 8px; color: white; font-size: 11px; font-weight: bold; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; transition: 0.2s; }
-        .tool-btn:hover { transform: scale(1.05); background: linear-gradient(135deg, #8B5A2B, #5A3C20); }
-        .tool-btn.disabled { opacity: 0.4; cursor: not-allowed; border-color: #4A3520; }
-        .tool-btn .tool-icon { font-size: 20px; }
-        .tool-btn .tool-count { font-size: 9px; color: #FFD700; }
-        .tool-btn .tool-name { font-size: 10px; }
-        .tool-btn .tool-desc { font-size: 8px; color: #ccc; font-weight: normal; }
+        #tools-panel { position: absolute; bottom: 35px; left: 0; width: 100%; display: flex; justify-content: center; gap: 20px; pointer-events: auto; z-index: 10; }
+        .tool-btn { width: 80px; height: 60px; background: rgba(0,0,0,0.7); border: 2px solid #FFD700; border-radius: 10px; color: white; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: 0.2s; }
+        .tool-btn:hover { background: rgba(0,0,0,0.9); transform: scale(1.05); }
+        .tool-btn.disabled { opacity: 0.4; cursor: not-allowed; }
+        .tool-btn.disabled:hover { transform: scale(1); }
+        .tool-btn .tool-icon-box { font-size: 20px; }
+        .tool-btn .tool-name { font-size: 10px; font-weight: bold; }
+        .tool-btn .tool-count { font-size: 9px; color: #FF6B6B; }
+        .tool-btn .tool-desc { display: none; }
         
         #game-over { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; visibility: hidden; pointer-events: auto; transition: 0.3s; }
         #game-over.show { opacity: 1; visibility: visible; }
@@ -46,17 +48,34 @@
         #result-text.fail { color: #FF6B6B; }
         #btn-continue { padding: 12px 36px; background: linear-gradient(135deg, #FFD700, #FFB700); border: none; border-radius: 20px; font-size: 18px; font-weight: bold; cursor: pointer; }
         
-        #level-select { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #2d1f1a, #4a3520); display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: auto; transition: 0.3s; overflow-y: auto; }
-        #level-select.hide { opacity: 0; visibility: hidden; }
-        #level-select h1 { color: #FFD700; font-size: 32px; margin-bottom: 30px; text-shadow: 0 2px 10px rgba(255,215,0,0.3); }
-        .level-btn { width: 180px; padding: 16px; margin: 8px; background: linear-gradient(135deg, #8B694B, #6B5037); border: 2px solid #FFD700; border-radius: 12px; color: white; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-        .level-btn:hover { transform: scale(1.05); background: linear-gradient(135deg, #A07855, #8B694B); box-shadow: 0 5px 20px rgba(255,215,0,0.4); }
-        .level-btn .level-desc { font-size: 11px; font-weight: normal; color: #FFD700; }
+        #main-menu { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(180deg, #1a1a2e, #2d1f1a, #4a3520); display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: auto; transition: 0.3s; }
+        #main-menu.hide { opacity: 0; visibility: hidden; }
+        #main-menu .logo { font-size: 48px; font-weight: bold; color: #FFD700; text-shadow: 0 4px 20px rgba(255,215,0,0.5); margin-bottom: 10px; }
+        #main-menu .subtitle { font-size: 14px; color: #FFD700; opacity: 0.8; margin-bottom: 40px; }
+        .menu-btn { width: 220px; padding: 16px 24px; margin: 12px; background: linear-gradient(135deg, #8B694B, #6B5037); border: 2px solid #FFD700; border-radius: 25px; color: white; font-size: 20px; font-weight: bold; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .menu-btn:hover { transform: scale(1.05); background: linear-gradient(135deg, #A07855, #8B694B); box-shadow: 0 5px 20px rgba(255,215,0,0.4); }
         
-        #btn-back { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 6px 20px; background: rgba(0,0,0,0.7); border: 1px solid #FFD700; border-radius: 16px; color: #FFD700; font-size: 12px; cursor: pointer; pointer-events: auto; display: none; }
+        #level-select { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(180deg, #2d1f1a, #4a3520); display: flex; flex-direction: column; pointer-events: auto; transition: 0.3s; overflow-y: auto; }
+        #level-select.hide { opacity: 0; visibility: hidden; }
+        #level-select .header { padding: 20px; text-align: center; }
+        #level-select .header h1 { color: #FFD700; font-size: 28px; margin: 0; text-shadow: 0 2px 10px rgba(255,215,0,0.3); }
+        #level-select .chapter-title { color: #FFD700; font-size: 16px; margin-top: 10px; }
+        #level-select .level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 15px 25px; }
+        .level-btn { aspect-ratio: 1; background: linear-gradient(135deg, #5D4037, #4E342E); border: 2px solid #FFD700; border-radius: 12px; color: white; font-size: 20px; font-weight: bold; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; position: relative; }
+        .level-btn:hover:not(.locked) { transform: scale(1.05); background: linear-gradient(135deg, #8B694B, #6B5037); box-shadow: 0 5px 15px rgba(255,215,0,0.3); }
+        .level-btn.locked { opacity: 0.5; cursor: not-allowed; background: linear-gradient(135deg, #3E2723, #2D1B18); border-color: #5D4037; }
+        .level-btn .level-num { font-size: 22px; }
+        .level-btn .level-stars { font-size: 10px; color: #FFD700; }
+        .level-btn .lock-icon { position: absolute; font-size: 18px; opacity: 0.8; }
+        #level-select .footer { padding: 15px; text-align: center; }
+        #level-select .footer .progress { color: #FFD700; font-size: 12px; }
+        #btn-back-menu { position: absolute; top: 15px; left: 15px; width: 40px; height: 40px; background: rgba(0,0,0,0.5); border: 2px solid #FFD700; border-radius: 50%; color: #FFD700; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        #btn-back-menu:hover { background: rgba(0,0,0,0.7); }
         
         #gloves-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.85); padding: 16px 24px; border-radius: 10px; color: white; font-size: 14px; text-align: center; opacity: 0; visibility: hidden; transition: 0.3s; pointer-events: none; max-width: 80%; }
         #gloves-hint.show { opacity: 1; visibility: visible; }
+        #fill-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.85); padding: 16px 24px; border-radius: 10px; color: white; font-size: 14px; text-align: center; opacity: 0; visibility: hidden; transition: 0.3s; pointer-events: none; max-width: 80%; }
+        #fill-hint.show { opacity: 1; visibility: visible; }
         
         #pause-panel { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; visibility: hidden; pointer-events: auto; transition: 0.3s; }
         #pause-panel.show { opacity: 1; visibility: visible; }
@@ -64,19 +83,29 @@
         .pause-btn { width: 200px; padding: 14px 20px; margin: 10px; background: linear-gradient(135deg, #8B694B, #6B5037); border: 2px solid #FFD700; border-radius: 10px; color: white; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s; }
         .pause-btn:hover { transform: scale(1.05); background: linear-gradient(135deg, #A07855, #8B694B); }
         
-        @media (max-width: 480px) {
-            #game-container { border-radius: 0; }
-            .tool-btn { max-width: 60px; padding: 6px 3px; }
-            .tool-btn .tool-icon { font-size: 18px; }
-            .tool-btn .tool-name { font-size: 9px; }
-            .tool-btn .tool-desc { font-size: 7px; }
+        @media (max-width: 375px) {
+            #game-container { border-radius: 0; border-width: 0; box-shadow: none; }
+            #btn-pause { width: 32px; height: 32px; font-size: 14px; }
+            #target-panel { padding: 5px 10px; font-size: 11px; gap: 8px; }
+            .gem-icon { width: 14px; height: 14px; }
+            #star-panel { font-size: 14px; }
+            #steps-panel { padding: 5px 10px; }
+            #steps-num { font-size: 18px; }
+            .tool-btn .tool-icon-box { width: 40px; height: 40px; font-size: 20px; }
+            .tool-btn .tool-name { font-size: 10px; }
+            .tool-btn .tool-count { font-size: 9px; }
         }
     </style>
 </head>
 <body>
-    <div id="game-container">
-        <canvas id="canvas" width="480" height="720"></canvas>
-        <div id="ui">
+    <div id="game-wrapper">
+        <div id="game-container">
+            <div id="canvas-wrapper">
+                <div id="canvas-inner">
+                    <canvas id="canvas" width="480" height="720"></canvas>
+                </div>
+            </div>
+            <div id="ui">
             <button id="btn-pause">⏸</button>
             <div id="top-panel">
                 <div id="target-panel">
@@ -88,23 +117,28 @@
             </div>
             <div id="steps-panel">
                 <div id="steps-num">20</div>
-                <div style="font-size:10px;color:#ccc">步数</div>
+                <div style="font-size:10px;color:#FFD700">步数</div>
             </div>
             <div id="tools-panel">
                 <button class="tool-btn" id="tool-undo" onclick="useTool('undo')">
-                    <div class="tool-icon">↩️</div>
+                    <div class="tool-icon-box">↩️</div>
                     <div class="tool-name">撤回铲</div>
                     <div class="tool-count" id="count-undo">1</div>
-                    <div class="tool-desc">时空回溯</div>
                 </button>
                 <button class="tool-btn" id="tool-gloves" onclick="useTool('gloves')">
-                    <div class="tool-icon">🧤</div>
+                    <div class="tool-icon-box">🧤</div>
                     <div class="tool-name">神奇手套</div>
                     <div class="tool-count" id="count-gloves">1</div>
-                    <div class="tool-desc">精准拾取</div>
+                </button>
+                <button class="tool-btn" id="tool-fill" onclick="useTool('fill')">
+                    <div class="tool-icon-box">�️</div>
+                    <div class="tool-name">泥沙笔</div>
+                    <div class="tool-count" id="count-fill">1</div>
                 </button>
             </div>
             <div id="gloves-hint">请点击一颗宝石选中，再点击目标位置放置</div>
+            <div id="fill-hint">按住鼠标在空白处绘制泥沙，改变地形</div>
+            </div>
         </div>
         <div id="pause-panel">
             <div class="pause-title">暂停</div>
@@ -116,12 +150,23 @@
             <div id="result-text">过关</div>
             <button id="btn-continue">下一关</button>
         </div>
+        <div id="main-menu">
+            <div class="logo">💎宝石挖挖消</div>
+            <div class="subtitle">滑动挖掘 · 物理消除 · 收集宝石</div>
+            <button class="menu-btn" id="btn-start-game">🎮 开始游戏</button>
+            <button class="menu-btn" id="btn-level-select">📋 选择关卡</button>
+        </div>
+        
         <div id="level-select">
-            <h1>宝石挖挖消</h1>
-            <button class="level-btn" data-level="0">第一关<span class="level-desc">基础挖掘</span></button>
-            <button class="level-btn" data-level="1">第二关<span class="level-desc">石块·传送门</span></button>
-            <button class="level-btn" data-level="2">第三关<span class="level-desc">变色线·换色</span></button>
-            <button class="level-btn" data-level="3">第四关<span class="level-desc">岩浆·机关</span></button>
+            <button id="btn-back-menu">←</button>
+            <div class="header">
+                <h1>选择关卡</h1>
+                <div class="chapter-title">第一章 · 迷雾海域</div>
+            </div>
+            <div class="level-grid" id="level-grid"></div>
+            <div class="footer">
+                <div class="progress" id="level-progress">0/12</div>
+            </div>
         </div>
     </div>
 
@@ -131,6 +176,22 @@
         const WIDTH = 480;
         const HEIGHT = 720;
         const DIG_RADIUS = 15;
+        
+        function resizeGame() {
+            const container = document.getElementById('game-container');
+            const wrapper = document.getElementById('game-wrapper');
+            const screenWidth = wrapper.clientWidth;
+            const screenHeight = wrapper.clientHeight;
+            
+            const scaleX = (screenWidth - 20) / 375;
+            const scaleY = (screenHeight - 20) / 812;
+            const scale = Math.min(scaleX, scaleY, 1);
+            
+            container.style.transform = `scale(${scale})`;
+        }
+        
+        window.addEventListener('resize', resizeGame);
+        setTimeout(resizeGame, 100);
         
         const GRAVITY = 0.35;
         const MAX_SPEED = 8;
@@ -147,6 +208,7 @@
         let digParticles = [];
         let colorLines = [];
         let lavaAreas = [];
+        let bubbles = [];
         
         let isDigging = false;
         let hasUsedStep = false;
@@ -160,7 +222,7 @@
             totalStars: 3,
             isOver: false,
             level: 0,
-            tools: { undo: 1, gloves: 1 },
+            tools: { undo: 1, gloves: 1, fill: 1 },
             stateHistory: [],
             maxHistory: 10,
             paused: false
@@ -168,6 +230,7 @@
         
         let isGlovesMode = false;
         let selectedGem = null;
+        let isFillMode = false;
         
         const LEVELS = [
             {
@@ -234,9 +297,9 @@
                     { x: 390, y: 440, color: '#FF69B4' }
                 ],
                 stars: [
-                    { x: 90, y: 550, targetY: 550, raised: true },
-                    { x: 390, y: 550, targetY: 550, raised: true },
-                    { x: 240, y: 680, targetY: 680, raised: true }
+                    { x: 90, y: 520, targetY: 520, raised: true },
+                    { x: 390, y: 520, targetY: 520, raised: true },
+                    { x: 240, y: 360, targetY: 360, raised: true }
                 ]
             },
             {
@@ -305,6 +368,35 @@
                     { x: 360, y: 500, targetY: 400, raised: false },
                     { x: 240, y: 500, targetY: 450, raised: false }
                 ]
+            },
+            {
+                name: '第五关',
+                desc: '气泡浮力',
+                target: { red: 1, green: 1, blue: 1 },
+                maxSteps: 25,
+                gems: [
+                    { x: 240, y: 100, color: 'red', fixed: true },
+                    { x: 100, y: 180, color: 'green', fixed: true },
+                    { x: 380, y: 180, color: 'blue', fixed: true }
+                ],
+                bubbles: [
+                    { x: 240, y: 650, color: 'red', trapped: true },
+                    { x: 120, y: 600, color: 'green', trapped: true },
+                    { x: 360, y: 580, color: 'blue', trapped: true }
+                ],
+                stars: [
+                    { x: 240, y: 320, raised: true },
+                    { x: 120, y: 470, raised: true },
+                    { x: 360, y: 480, raised: true }
+                ],
+                stoneBlocks: [
+                    { x: 180, y: 280, w: 120, h: 20 },
+                    { x: 60, y: 380, w: 80, h: 20 },
+                    { x: 340, y: 440, w: 80, h: 20 }
+                ],
+                lavaAreas: [
+                    { x: 0, y: 340, w: 480, h: 60 }
+                ]
             }
         ];
         
@@ -318,47 +410,138 @@
             const level = LEVELS[levelIdx % LEVELS.length];
             
             terrain.fill(0);
-            for (let y = 0; y < HEIGHT; y++) {
-                for (let x = 0; x < WIDTH; x++) {
-                    const noise = (Math.sin(x * 0.05) + Math.sin(y * 0.07) + Math.sin(x * 0.03 + y * 0.04)) * 5;
-                    const baseColor = 0xFF8B694B;
-                    const r = ((baseColor >> 16) & 0xFF) + noise;
-                    const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
-                    const b = (baseColor & 0xFF) + noise * 0.5;
-                    terrain[y * WIDTH + x] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
-                }
-            }
             
-            for (let y = 350; y < HEIGHT; y++) {
-                for (let x = 0; x < WIDTH; x++) {
-                    const slopeLeft = (y - 350) * 2;
-                    const slopeRight = WIDTH - (y - 350) * 2;
-                    
-                    if (x < slopeLeft || x > slopeRight) {
+            if (levelIdx === 4) {
+                for (let y = 0; y < HEIGHT; y++) {
+                    for (let x = 0; x < WIDTH; x++) {
+                        if (y < 50 || y > 690 || x < 15 || x > WIDTH - 15) {
+                            const noise = (Math.sin(x * 0.05) + Math.sin(y * 0.07)) * 5;
+                            const baseColor = 0xFF8B694B;
+                            const r = ((baseColor >> 16) & 0xFF) + noise;
+                            const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
+                            const b = (baseColor & 0xFF) + noise * 0.5;
+                            terrain[y * WIDTH + x] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
+                        }
+                    }
+                }
+                
+                for (let y = 120; y < 150; y++) {
+                    for (let x = 60; x < WIDTH - 60; x++) {
                         const noise = (Math.sin(x * 0.05) + Math.sin(y * 0.07)) * 5;
                         const baseColor = 0xFF8B694B;
                         const r = ((baseColor >> 16) & 0xFF) + noise;
                         const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
                         const b = (baseColor & 0xFF) + noise * 0.5;
                         terrain[y * WIDTH + x] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
-                    } else {
-                        terrain[y * WIDTH + x] = 0;
+                    }
+                }
+                
+                for (let y = 200; y < 230; y++) {
+                    for (let x = 60; x < WIDTH - 60; x++) {
+                        if (x < 150 || x > 330) {
+                            const noise = (Math.sin(x * 0.05) + Math.sin(y * 0.07)) * 5;
+                            const baseColor = 0xFF8B694B;
+                            const r = ((baseColor >> 16) & 0xFF) + noise;
+                            const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
+                            const b = (baseColor & 0xFF) + noise * 0.5;
+                            terrain[y * WIDTH + x] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
+                        }
+                    }
+                }
+                
+                for (let y = 240; y < 560; y++) {
+                    for (let x = 40; x < WIDTH - 40; x++) {
+                        const wave = Math.sin(y * 0.04) * 30;
+                        const gapLeft = 180 + wave;
+                        const gapRight = 300 + wave;
+                        if (x < gapLeft || x > gapRight) {
+                            const noise = (Math.sin(x * 0.05) + Math.sin(y * 0.07)) * 5;
+                            const baseColor = 0xFF8B694B;
+                            const r = ((baseColor >> 16) & 0xFF) + noise;
+                            const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
+                            const b = (baseColor & 0xFF) + noise * 0.5;
+                            terrain[y * WIDTH + x] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
+                        }
+                    }
+                }
+                
+                for (let y = 560; y < 690; y++) {
+                    for (let x = 40; x < WIDTH - 40; x++) {
+                        const noise = (Math.sin(x * 0.05) + Math.sin(y * 0.07)) * 5;
+                        const baseColor = 0xFF8B694B;
+                        const r = ((baseColor >> 16) & 0xFF) + noise;
+                        const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
+                        const b = (baseColor & 0xFF) + noise * 0.5;
+                        terrain[y * WIDTH + x] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
+                    }
+                }
+                
+                for (let dy = -22; dy <= 22; dy++) {
+                    for (let dx = -22; dx <= 22; dx++) {
+                        if (dx*dx + dy*dy <= 22*22) {
+                            terrain[(100 + dy) * WIDTH + (240 + dx)] = 0;
+                            terrain[(180 + dy) * WIDTH + (100 + dx)] = 0;
+                            terrain[(180 + dy) * WIDTH + (380 + dx)] = 0;
+                            terrain[(320 + dy) * WIDTH + (240 + dx)] = 0;
+                            terrain[(420 + dy) * WIDTH + (120 + dx)] = 0;
+                            terrain[(480 + dy) * WIDTH + (360 + dx)] = 0;
+                        }
+                    }
+                }
+                
+                for (let dy = -22; dy <= 22; dy++) {
+                    for (let dx = -22; dx <= 22; dx++) {
+                        if (dx*dx + dy*dy <= 22*22) {
+                            terrain[(600 + dy) * WIDTH + (120 + dx)] = 0;
+                            terrain[(580 + dy) * WIDTH + (360 + dx)] = 0;
+                            terrain[(650 + dy) * WIDTH + (240 + dx)] = 0;
+                        }
+                    }
+                }
+            } else {
+                for (let y = 0; y < HEIGHT; y++) {
+                    for (let x = 0; x < WIDTH; x++) {
+                        const noise = (Math.sin(x * 0.05) + Math.sin(y * 0.07) + Math.sin(x * 0.03 + y * 0.04)) * 5;
+                        const baseColor = 0xFF8B694B;
+                        const r = ((baseColor >> 16) & 0xFF) + noise;
+                        const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
+                        const b = (baseColor & 0xFF) + noise * 0.5;
+                        terrain[y * WIDTH + x] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
+                    }
+                }
+                
+                for (let y = 350; y < HEIGHT; y++) {
+                    for (let x = 0; x < WIDTH; x++) {
+                        const slopeLeft = (y - 350) * 2;
+                        const slopeRight = WIDTH - (y - 350) * 2;
+                        
+                        if (x < slopeLeft || x > slopeRight) {
+                            const noise = (Math.sin(x * 0.05) + Math.sin(y * 0.07)) * 5;
+                            const baseColor = 0xFF8B694B;
+                            const r = ((baseColor >> 16) & 0xFF) + noise;
+                            const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
+                            const b = (baseColor & 0xFF) + noise * 0.5;
+                            terrain[y * WIDTH + x] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
+                        } else {
+                            terrain[y * WIDTH + x] = 0;
+                        }
+                    }
+                }
+                
+                for (let y = 480; y < HEIGHT; y++) {
+                    for (let x = 0; x < WIDTH; x++) {
+                        const noise = (Math.sin(x * 0.05) + Math.sin(y * 0.07)) * 5;
+                        const baseColor = 0xFF8B694B;
+                        const r = ((baseColor >> 16) & 0xFF) + noise;
+                        const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
+                        const b = (baseColor & 0xFF) + noise * 0.5;
+                        terrain[y * WIDTH + x] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
                     }
                 }
             }
             
-            for (let y = 480; y < HEIGHT; y++) {
-                for (let x = 0; x < WIDTH; x++) {
-                    const noise = (Math.sin(x * 0.05) + Math.sin(y * 0.07)) * 5;
-                    const baseColor = 0xFF8B694B;
-                    const r = ((baseColor >> 16) & 0xFF) + noise;
-                    const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
-                    const b = (baseColor & 0xFF) + noise * 0.5;
-                    terrain[y * WIDTH + x] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
-                }
-            }
-            
-            level.caves.forEach(cave => {
+            if (level.caves) {
+                level.caves.forEach(cave => {
                 for (let dy = -cave.radius; dy <= cave.radius; dy++) {
                     for (let dx = -cave.radius; dx <= cave.radius; dx++) {
                         if (dx*dx + dy*dy <= cave.radius*cave.radius) {
@@ -371,6 +554,7 @@
                     }
                 }
             });
+            }
             
             gems = [];
             level.gems.forEach(g => {
@@ -382,9 +566,27 @@
                     alive: true,
                     onGround: false,
                     rotation: Math.random() * Math.PI * 2,
-                    rotSpeed: 0
+                    rotSpeed: 0,
+                    inBubble: false,
+                    fixed: g.fixed || false
                 });
             });
+            
+            bubbles = [];
+            if (level.bubbles) {
+                level.bubbles.forEach(b => {
+                    bubbles.push({
+                        x: b.x, y: b.y,
+                        vx: 0, vy: 0,
+                        radius: 24,
+                        color: b.color,
+                        trapped: b.trapped != null ? b.trapped : true,
+                        popped: false,
+                        wobble: Math.random() * Math.PI * 2,
+                        wobbleSpeed: 0.02 + Math.random() * 0.02
+                    });
+                });
+            }
             
             stars = [];
             level.stars.forEach(s => {
@@ -521,22 +723,62 @@
             if (level.lavaAreas) {
                 level.lavaAreas.forEach(lava => {
                     lavaAreas.push({ x: lava.x, y: lava.y, w: lava.w, h: lava.h });
+                    
+                    for (let dy = 0; dy < lava.h; dy++) {
+                        for (let dx = 0; dx < lava.w; dx++) {
+                            const nx = Math.floor(lava.x + dx);
+                            const ny = Math.floor(lava.y + dy);
+                            if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT) {
+                                terrain[ny * WIDTH + nx] = 0;
+                            }
+                        }
+                    }
+                    
+                    const supportY = Math.floor(lava.y + lava.h);
+                    for (let sdy = 0; sdy < 3; sdy++) {
+                        const sy = supportY + sdy;
+                        for (let dx = Math.floor(lava.x) - 5; dx < Math.floor(lava.x + lava.w) + 5; dx++) {
+                            if (dx >= 0 && dx < WIDTH && sy < HEIGHT) {
+                                const noise = (Math.sin(dx * 0.05) + Math.sin(sy * 0.07)) * 5;
+                                const baseColor = 0xFF8B694B;
+                                const r = ((baseColor >> 16) & 0xFF) + noise;
+                                const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
+                                const b = (baseColor & 0xFF) + noise * 0.5;
+                                terrain[sy * WIDTH + dx] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
+                            }
+                        }
+                    }
+                    
+                    for (let dy = 3; dy <= 8; dy++) {
+                        const py = supportY + dy;
+                        if (py >= HEIGHT) break;
+                        for (let dx = Math.floor(lava.x); dx < Math.floor(lava.x + lava.w); dx++) {
+                            if (dx >= 0 && dx < WIDTH) {
+                                const noise = (Math.sin(dx * 0.05) + Math.sin(py * 0.07)) * 5;
+                                const baseColor = 0xFF8B694B;
+                                const r = ((baseColor >> 16) & 0xFF) + noise;
+                                const g = ((baseColor >> 8) & 0xFF) + noise * 0.8;
+                                const b = (baseColor & 0xFF) + noise * 0.5;
+                                terrain[py * WIDTH + dx] = (0xFF << 24) | (Math.min(255, Math.max(0, r)) << 16) | (Math.min(255, Math.max(0, g)) << 8) | Math.min(255, Math.max(0, b));
+                            }
+                        }
+                    }
                 });
             }
 
             particles = [];
             digParticles = [];
             game = {
-                steps: level.steps,
-                goals: level.goals,
+                steps: level.maxSteps != null ? level.maxSteps : level.steps,
+                goals: level.target || level.goals,
                 collected: { red: 0, green: 0, blue: 0 },
                 stars: 0,
-                totalStars: level.stars.length,
+                totalStars: level.stars ? level.stars.length : 0,
                 isOver: false,
                 level: levelIdx
             };
             
-            game.tools = { undo: 1, gloves: 1 };
+            game.tools = { undo: 1, gloves: 1, fill: 1 };
             game.stateHistory = [];
             updateUI();
             document.getElementById('game-over').classList.remove('show');
@@ -546,17 +788,18 @@
             if (game.isOver) return;
             const state = {
                 terrain: new Uint32Array(terrain),
-                gems: JSON.parse(JSON.stringify(gems)),
-                stars: JSON.parse(JSON.stringify(stars)),
-                movingBlocks: JSON.parse(JSON.stringify(movingBlocks)),
+                gems: JSON.parse(JSON.stringify(gems || [])),
+                stars: JSON.parse(JSON.stringify(stars || [])),
+                bubbles: JSON.parse(JSON.stringify(bubbles || [])),
+                movingBlocks: JSON.parse(JSON.stringify(movingBlocks || [])),
                 game: {
-                    steps: game.steps,
-                    goals: JSON.parse(JSON.stringify(game.goals)),
-                    collected: JSON.parse(JSON.stringify(game.collected)),
-                    stars: game.stars,
-                    totalStars: game.totalStars,
-                    isOver: game.isOver,
-                    level: game.level
+                    steps: game.steps || 0,
+                    goals: JSON.parse(JSON.stringify(game.goals || { red: 0, green: 0, blue: 0 })),
+                    collected: JSON.parse(JSON.stringify(game.collected || { red: 0, green: 0, blue: 0 })),
+                    stars: game.stars || 0,
+                    totalStars: game.totalStars || 0,
+                    isOver: game.isOver || false,
+                    level: game.level || 0
                 }
             };
             game.stateHistory.push(state);
@@ -567,9 +810,10 @@
         
         function loadState(state) {
             terrain = state.terrain;
-            gems = state.gems;
-            stars = state.stars;
-            movingBlocks = state.movingBlocks;
+            gems = state.gems || [];
+            stars = state.stars || [];
+            bubbles = state.bubbles || [];
+            movingBlocks = state.movingBlocks || [];
             game.steps = state.game.steps;
             game.goals = state.game.goals;
             game.collected = state.game.collected;
@@ -593,17 +837,40 @@
                 if (game.tools.gloves <= 0) return;
                 isGlovesMode = !isGlovesMode;
                 selectedGem = null;
+                isFillMode = false;
                 const hint = document.getElementById('gloves-hint');
                 const btn = document.getElementById('tool-gloves');
+                const fillBtn = document.getElementById('tool-fill');
                 if (isGlovesMode) {
                     hint.classList.add('show');
                     btn.style.borderColor = '#FFD700';
-                    btn.style.background = 'linear-gradient(135deg, #8B5A2B, #5A3C20)';
+                    btn.style.background = 'rgba(139,90,43,0.8)';
                 } else {
                     hint.classList.remove('show');
-                    btn.style.borderColor = '#8B6914';
-                    btn.style.background = 'linear-gradient(135deg, #6B4423, #4A2C18)';
+                    btn.style.borderColor = '#FFD700';
+                    btn.style.background = 'rgba(0,0,0,0.7)';
                 }
+                fillBtn.style.borderColor = '#FFD700';
+                fillBtn.style.background = 'rgba(0,0,0,0.7)';
+            } else if (toolName === 'fill') {
+                if (game.tools.fill <= 0) return;
+                isFillMode = !isFillMode;
+                isGlovesMode = false;
+                selectedGem = null;
+                const hint = document.getElementById('fill-hint');
+                const btn = document.getElementById('tool-fill');
+                const glovesBtn = document.getElementById('tool-gloves');
+                if (isFillMode) {
+                    hint.classList.add('show');
+                    btn.style.borderColor = '#00FF00';
+                    btn.style.background = 'rgba(0,100,0,0.8)';
+                } else {
+                    hint.classList.remove('show');
+                    btn.style.borderColor = '#FFD700';
+                    btn.style.background = 'rgba(0,0,0,0.7)';
+                }
+                glovesBtn.style.borderColor = '#FFD700';
+                glovesBtn.style.background = 'rgba(0,0,0,0.7)';
             }
         }
         
@@ -645,6 +912,59 @@
             }
         }
         
+        function addDirt(x, y) {
+            const r = DIG_RADIUS;
+            
+            for (let dy = -r; dy <= r; dy++) {
+                for (let dx = -r; dx <= r; dx++) {
+                    if (dx*dx + dy*dy <= r*r) {
+                        const nx = Math.floor(x + dx);
+                        const ny = Math.floor(y + dy);
+                        if (nx >= 0 && nx < WIDTH && ny >= 0 && ny < HEIGHT) {
+                            if (isStone(nx, ny)) continue;
+                            
+                            let isOverLava = false;
+                            for (let i = 0; i < lavaAreas.length; i++) {
+                                const lava = lavaAreas[i];
+                                if (nx >= lava.x && nx < lava.x + lava.w &&
+                                    ny >= lava.y && ny < lava.y + lava.h) {
+                                    isOverLava = true;
+                                    break;
+                                }
+                            }
+                            if (isOverLava) continue;
+                            
+                            if (terrain[ny * WIDTH + nx] === 0) {
+                                const noise = (Math.sin(nx * 0.05) + Math.sin(ny * 0.07)) * 5;
+                                const baseColor = 0xFF8B694B;
+                                const cr = ((baseColor >> 16) & 0xFF) + noise;
+                                const cg = ((baseColor >> 8) & 0xFF) + noise * 0.8;
+                                const cb = (baseColor & 0xFF) + noise * 0.5;
+                                terrain[ny * WIDTH + nx] = (0xFF << 24) | (Math.min(255, Math.max(0, cr)) << 16) | (Math.min(255, Math.max(0, cg)) << 8) | Math.min(255, Math.max(0, cb));
+                            }
+                        }
+                    }
+                }
+            }
+            
+            if (Math.random() > 0.7) {
+                for (let i = 0; i < 2; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 1 + Math.random() * 1.5;
+                    digParticles.push({
+                        x: x + (Math.random() - 0.5) * 15,
+                        y: y + (Math.random() - 0.5) * 15,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        radius: 2 + Math.random() * 2,
+                        color: ['#C4A35A', '#A07855', '#8B694B'][Math.floor(Math.random() * 3)],
+                        life: 1,
+                        decay: 0.06 + Math.random() * 0.03
+                    });
+                }
+            }
+        }
+        
         function drawTerrain() {
             const imgData = ctx.createImageData(WIDTH, HEIGHT);
             const buf = new Uint32Array(imgData.data.buffer);
@@ -674,6 +994,21 @@
             gems.forEach(g => {
                 if (!g.alive) return;
                 
+                if (g.fixed) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(255, 215, 0, 0.8)';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(g.x, g.y, g.radius + 6, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.strokeStyle = 'rgba(139, 69, 19, 0.6)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(g.x, g.y, g.radius + 9, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                
                 ctx.save();
                 
                 ctx.shadowColor = 'rgba(0,0,0,0.5)';
@@ -701,6 +1036,73 @@
                 
                 drawHexagon(g.x, g.y, g.radius * 0.5, g.rotation + 0.3);
                 ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                ctx.fill();
+                
+                ctx.restore();
+            });
+        }
+        
+        function drawBubbles() {
+            bubbles.forEach(bubble => {
+                if (bubble.popped) return;
+                
+                ctx.save();
+                
+                const wobbleAmount = Math.sin(bubble.wobble) * 2;
+                const drawX = bubble.x;
+                const drawY = bubble.y + wobbleAmount;
+                const drawRadius = bubble.radius + wobbleAmount * 0.3;
+                
+                ctx.shadowColor = 'rgba(136, 208, 255, 0.6)';
+                ctx.shadowBlur = 15;
+                
+                ctx.beginPath();
+                ctx.arc(drawX, drawY, drawRadius, 0, Math.PI * 2);
+                
+                const grad = ctx.createRadialGradient(
+                    drawX - drawRadius * 0.3, drawY - drawRadius * 0.3, 0,
+                    drawX, drawY, drawRadius
+                );
+                grad.addColorStop(0, 'rgba(255, 255, 255, 0.8)');
+                grad.addColorStop(0.5, 'rgba(136, 208, 255, 0.3)');
+                grad.addColorStop(1, 'rgba(66, 165, 245, 0.5)');
+                
+                ctx.fillStyle = grad;
+                ctx.fill();
+                
+                ctx.strokeStyle = 'rgba(136, 208, 255, 0.8)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.arc(drawX - drawRadius * 0.4, drawY - drawRadius * 0.4, drawRadius * 0.2, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                ctx.fill();
+                
+                const gemColors = GEM_COLORS[bubble.color];
+                const gemGrad = ctx.createRadialGradient(
+                    drawX - 5, drawY - 5, 0,
+                    drawX, drawY, 12
+                );
+                gemGrad.addColorStop(0, gemColors[0]);
+                gemGrad.addColorStop(0.6, gemColors[1]);
+                gemGrad.addColorStop(1, gemColors[2]);
+                
+                ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                ctx.shadowBlur = 6;
+                ctx.shadowOffsetX = 2;
+                ctx.shadowOffsetY = 2;
+                
+                ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    const angle = (Math.PI / 3) * i - Math.PI / 2;
+                    const px = drawX + Math.cos(angle) * 10;
+                    const py = drawY + Math.sin(angle) * 10;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fillStyle = gemGrad;
                 ctx.fill();
                 
                 ctx.restore();
@@ -984,6 +1386,7 @@
         function updateGems() {
             gems.forEach(g => {
                 if (!g.alive) return;
+                if (g.fixed) { g.vy = 0; g.vx = 0; g.onGround = true; return; }
                 
                 const groundHeight = getTerrainHeight(g.x, g.y + g.radius);
                 const distToGround = groundHeight - (g.y + g.radius);
@@ -1131,9 +1534,111 @@
                 if (g.teleportCooldown > 0) g.teleportCooldown--;
             });
             
+            updateBubbles();
             checkCollisions();
             
             gems = gems.filter(g => g.alive);
+        }
+        
+        function updateBubbles() {
+            bubbles.forEach(bubble => {
+                if (bubble.popped) return;
+                
+                bubble.wobble += bubble.wobbleSpeed;
+                
+                if (bubble.trapped) {
+                    const hasTopTerrain = checkTopTerrain(bubble.x, bubble.y, bubble.radius);
+                    if (!hasTopTerrain) {
+                        bubble.trapped = false;
+                        bubble.vy = -0.3;
+                    }
+                }
+                
+                if (!bubble.trapped) {
+                    bubble.vy -= 0.05;
+                    if (bubble.vy < -0.7) bubble.vy = -0.7;
+                    
+                    const nextY = bubble.y + bubble.vy;
+                    let blocked = false;
+                    for (let dx = -bubble.radius; dx <= bubble.radius; dx += 4) {
+                        if (isTerrain(bubble.x + dx, nextY - bubble.radius)) {
+                            blocked = true;
+                            break;
+                        }
+                    }
+                    
+                    if (blocked) {
+                        bubble.vy = 0;
+                        const leftClear = !isTerrain(bubble.x - bubble.radius - 3, bubble.y) && !isTerrain(bubble.x - bubble.radius - 3, bubble.y - 10);
+                        const rightClear = !isTerrain(bubble.x + bubble.radius + 3, bubble.y) && !isTerrain(bubble.x + bubble.radius + 3, bubble.y - 10);
+                        
+                        if (leftClear && !rightClear) {
+                            bubble.vx = -0.4;
+                        } else if (rightClear && !leftClear) {
+                            bubble.vx = 0.4;
+                        } else if (leftClear && rightClear) {
+                            bubble.vx = bubble.vx < 0 ? -0.4 : 0.4;
+                        } else {
+                            bubble.vx *= 0.5;
+                        }
+                    } else {
+                        bubble.vx *= 0.95;
+                    }
+                    
+                    bubble.x += bubble.vx;
+                    bubble.y += bubble.vy;
+                    
+                    if (bubble.x - bubble.radius < 5) { bubble.x = bubble.radius + 5; bubble.vx = Math.abs(bubble.vx) * 0.5; }
+                    if (bubble.x + bubble.radius > WIDTH - 5) { bubble.x = WIDTH - bubble.radius - 5; bubble.vx = -Math.abs(bubble.vx) * 0.5; }
+                    if (bubble.y - bubble.radius < 0) {
+                        bubble.popped = true;
+                        createExplosion(bubble.x, bubble.radius, '#88D0FF');
+                        return;
+                    }
+                }
+                
+                stars.forEach(star => {
+                    if (star.collected) return;
+                    const dx = bubble.x - star.x;
+                    const dy = bubble.y - star.y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < bubble.radius + star.radius) {
+                        star.collected = true;
+                        game.stars++;
+                        createStarCollectEffect(star.x, star.y);
+                        updateUI();
+                    }
+                });
+                
+                gems.forEach(g => {
+                    if (!g.alive) return;
+                    const dx = g.x - bubble.x;
+                    const dy = g.y - bubble.y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    
+                    if (dist < g.radius + bubble.radius) {
+                        bubble.popped = true;
+                        g.alive = false;
+                        createExplosion(g.x, g.y, GEM_COLORS[g.color][1]);
+                        createExplosion(bubble.x, bubble.y, '#88D0FF');
+                        game.collected[bubble.color]++;
+                        updateUI();
+                        checkWin();
+                    }
+                });
+            });
+            
+            bubbles = bubbles.filter(b => !b.popped);
+        }
+        
+        function checkTopTerrain(x, y, radius) {
+            for (let dx = -radius; dx <= radius; dx++) {
+                const checkY = y - radius - 20;
+                if (checkY >= 0 && isTerrain(x + dx, checkY)) {
+                    return true;
+                }
+            }
+            return false;
         }
         
         function checkCollisions() {
@@ -1325,13 +1830,14 @@
         }
         
         function updateUI() {
-            document.getElementById('count-red').textContent = game.collected.red;
-            document.getElementById('goal-red').textContent = game.goals.red;
-            document.getElementById('count-green').textContent = game.collected.green;
-            document.getElementById('goal-green').textContent = game.goals.green;
-            document.getElementById('count-blue').textContent = game.collected.blue;
-            document.getElementById('goal-blue').textContent = game.goals.blue;
-            document.getElementById('steps-num').textContent = game.steps;
+            if (!game.goals || !game.collected) return;
+            document.getElementById('count-red').textContent = game.collected.red || 0;
+            document.getElementById('goal-red').textContent = game.goals.red || 0;
+            document.getElementById('count-green').textContent = game.collected.green || 0;
+            document.getElementById('goal-green').textContent = game.goals.green || 0;
+            document.getElementById('count-blue').textContent = game.collected.blue || 0;
+            document.getElementById('goal-blue').textContent = game.goals.blue || 0;
+            document.getElementById('steps-num').textContent = game.steps || 0;
             
             const starPanel = document.getElementById('star-panel');
             if (starPanel) {
@@ -1347,8 +1853,10 @@
             if (game.tools) {
                 document.getElementById('count-undo').textContent = game.tools.undo;
                 document.getElementById('count-gloves').textContent = game.tools.gloves;
+                document.getElementById('count-fill').textContent = game.tools.fill;
                 document.getElementById('tool-undo').classList.toggle('disabled', game.tools.undo <= 0);
                 document.getElementById('tool-gloves').classList.toggle('disabled', game.tools.gloves <= 0);
+                document.getElementById('tool-fill').classList.toggle('disabled', game.tools.fill <= 0);
             }
         }
         
@@ -1379,6 +1887,15 @@
             text.textContent = isWin ? '过关' : '失败';
             text.className = isWin ? 'win' : 'fail';
             btn.textContent = isWin ? '下一关' : '重新开始';
+            
+            if (isWin) {
+                const currentLevel = game.level;
+                const currentStars = game.stars;
+                if (levelProgress[currentLevel] === undefined || currentStars > levelProgress[currentLevel]) {
+                    levelProgress[currentLevel] = currentStars;
+                    saveProgress();
+                }
+            }
         }
         
         function drawCursor() {
@@ -1406,6 +1923,7 @@
             drawMovingBlocks();
             drawStars();
             drawLava();
+            drawBubbles();
             drawGems();
             drawParticles();
             drawCursor();
@@ -1422,11 +1940,20 @@
         canvas.addEventListener('mousedown', e => {
             if (game.isOver) return;
             const rect = canvas.getBoundingClientRect();
-            mouseX = e.clientX - rect.left;
-            mouseY = e.clientY - rect.top;
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            mouseX = (e.clientX - rect.left) * scaleX;
+            mouseY = (e.clientY - rect.top) * scaleY;
             
             if (isGlovesMode) {
                 handleGlovesClick(mouseX, mouseY);
+                return;
+            }
+            
+            if (isFillMode) {
+                saveState();
+                isDigging = true;
+                addDirt(mouseX, mouseY);
                 return;
             }
             
@@ -1444,17 +1971,91 @@
         
         canvas.addEventListener('mousemove', e => {
             const rect = canvas.getBoundingClientRect();
-            mouseX = e.clientX - rect.left;
-            mouseY = e.clientY - rect.top;
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            mouseX = (e.clientX - rect.left) * scaleX;
+            mouseY = (e.clientY - rect.top) * scaleY;
+            if (isFillMode && isDigging) {
+                addDirt(mouseX, mouseY);
+                return;
+            }
             if (!isDigging || game.isOver || isGlovesMode) return;
             removeDirt(mouseX, mouseY);
         });
         
         canvas.addEventListener('mouseup', () => {
+            if (isFillMode && isDigging) {
+                game.tools.fill--;
+                updateUI();
+                isFillMode = false;
+                document.getElementById('fill-hint').classList.remove('show');
+                document.getElementById('tool-fill').style.borderColor = '#FFD700';
+                document.getElementById('tool-fill').style.background = 'rgba(0,0,0,0.7)';
+            }
             isDigging = false;
         });
         
         canvas.addEventListener('mouseleave', () => {
+            isDigging = false;
+        });
+        
+        // 触屏支持
+        function getTouchPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const t = e.touches[0] || e.changedTouches[0];
+            return {
+                x: (t.clientX - rect.left) * scaleX,
+                y: (t.clientY - rect.top) * scaleY
+            };
+        }
+        
+        canvas.addEventListener('touchstart', e => {
+            e.preventDefault();
+            if (game.isOver) return;
+            const pos = getTouchPos(e);
+            mouseX = pos.x; mouseY = pos.y;
+            if (isGlovesMode) { handleGlovesClick(mouseX, mouseY); return; }
+            if (isFillMode) {
+                saveState();
+                isDigging = true;
+                addDirt(mouseX, mouseY);
+                return;
+            }
+            saveState();
+            isDigging = true;
+            hasUsedStep = false;
+            removeDirt(mouseX, mouseY);
+            if (!hasUsedStep) {
+                game.steps--;
+                updateUI();
+                checkFail();
+                hasUsedStep = true;
+            }
+        }, { passive: false });
+        
+        canvas.addEventListener('touchmove', e => {
+            e.preventDefault();
+            const pos = getTouchPos(e);
+            mouseX = pos.x; mouseY = pos.y;
+            if (isFillMode && isDigging) {
+                addDirt(mouseX, mouseY);
+                return;
+            }
+            if (!isDigging || game.isOver || isGlovesMode) return;
+            removeDirt(mouseX, mouseY);
+        }, { passive: false });
+        
+        canvas.addEventListener('touchend', () => {
+            if (isFillMode && isDigging) {
+                game.tools.fill--;
+                updateUI();
+                isFillMode = false;
+                document.getElementById('fill-hint').classList.remove('show');
+                document.getElementById('tool-fill').style.borderColor = '#FFD700';
+                document.getElementById('tool-fill').style.background = 'rgba(0,0,0,0.7)';
+            }
             isDigging = false;
         });
         
@@ -1468,8 +2069,8 @@
                 game.tools.gloves--;
                 isGlovesMode = false;
                 document.getElementById('gloves-hint').classList.remove('show');
-                document.getElementById('tool-gloves').style.borderColor = '#8B6914';
-                document.getElementById('tool-gloves').style.background = 'linear-gradient(135deg, #6B4423, #4A2C18)';
+                document.getElementById('tool-gloves').style.borderColor = '#FFD700';
+                document.getElementById('tool-gloves').style.background = 'rgba(0,0,0,0.7)';
                 updateUI();
             } else {
                 for (let i = 0; i < gems.length; i++) {
@@ -1513,27 +2114,104 @@
             }
         });
         
-        document.querySelectorAll('.level-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const levelIdx = parseInt(btn.dataset.level);
-                startLevel(levelIdx);
-            });
-        });
+        const MAX_LEVELS = LEVELS.length;
+        let levelProgress = {};
         
-        function showLevelSelect() {
-            document.getElementById('level-select').classList.remove('hide');
-            document.getElementById('btn-back').style.display = 'none';
+        function loadProgress() {
+            try {
+                const version = localStorage.getItem('gemDigVersion');
+                if (version !== 'v1') {
+                    localStorage.removeItem('gemDigProgress');
+                    localStorage.setItem('gemDigVersion', 'v1');
+                    levelProgress = {};
+                    return;
+                }
+                
+                const saved = localStorage.getItem('gemDigProgress');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    const validProgress = {};
+                    for (let i = 0; i < MAX_LEVELS; i++) {
+                        if (parsed[i] !== undefined && parsed[i] >= 0 && parsed[i] <= 3) {
+                            validProgress[i] = parsed[i];
+                        }
+                    }
+                    levelProgress = validProgress;
+                }
+            } catch (e) {
+                levelProgress = {};
+            }
+        }
+        
+        function saveProgress() {
+            localStorage.setItem('gemDigProgress', JSON.stringify(levelProgress));
+        }
+        
+        function generateLevelGrid() {
+            const grid = document.getElementById('level-grid');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < MAX_LEVELS; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'level-btn';
+                const stars = levelProgress[i] || 0;
+                
+                btn.dataset.level = i;
+                btn.innerHTML = `
+                    <span class="level-num">${i + 1}</span>
+                    <span class="level-stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    startLevel(i);
+                });
+                
+                grid.appendChild(btn);
+            }
+            
+            const completedCount = Object.keys(levelProgress).length;
+            document.getElementById('level-progress').textContent = `${completedCount}/${MAX_LEVELS}`;
+        }
+        
+        function showMainMenu() {
+            document.getElementById('main-menu').classList.remove('hide');
+            document.getElementById('level-select').classList.add('hide');
             document.getElementById('game-over').classList.remove('show');
             game.isOver = true;
         }
         
+        function showLevelSelect() {
+            document.getElementById('main-menu').classList.add('hide');
+            document.getElementById('level-select').classList.remove('hide');
+            document.getElementById('game-over').classList.remove('show');
+            game.isOver = true;
+            generateLevelGrid();
+        }
+        
         function startLevel(levelIdx) {
+            document.getElementById('main-menu').classList.add('hide');
             document.getElementById('level-select').classList.add('hide');
-            document.getElementById('btn-back').style.display = 'block';
             init(levelIdx);
         }
         
-        showLevelSelect();
+        document.getElementById('btn-start-game').addEventListener('click', () => {
+            startLevel(0);
+        });
+        
+        document.getElementById('btn-level-select').addEventListener('click', () => {
+            showLevelSelect();
+        });
+        
+        document.getElementById('btn-back-menu').addEventListener('click', () => {
+            showMainMenu();
+        });
+        
+        document.getElementById('btn-pause-back').addEventListener('click', () => {
+            document.getElementById('pause-panel').classList.remove('show');
+            showLevelSelect();
+        });
+        
+        loadProgress();
+        showMainMenu();
         gameLoop();
     </script>
 </body>
